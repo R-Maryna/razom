@@ -1,0 +1,17 @@
+:root {
+  --teal: #007f7a;
+  --teal-dark: #006963;
+  --mint: #e0f3ed;
+  --pale: #eff8f4;
+  --yellow: #ffcc68;
+  --ink: #102f36;
+  --muted: #526c70;
+  --line: #d9e7e4;
+  --white: #ffffff;
+  --radius: 16px;
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --touch-min: 44px;
+  --content-max: 1320px;
+}
+html { font-size: 16px; }
+html.big-text { font-size: 19px; }
