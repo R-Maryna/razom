@@ -31,7 +31,7 @@ src/
 ## БД
 Схема в supabase/migrations/. 
 - cities/category — стабільні slug ID; cities.active дозволяє включати міста поетапно. Початкове місто Рівне; Київ, Львів, Луцьк неактивні для пілоту.
-- profiles — тільки публічне ім'я та місто, без email. profile_consents — приватна історія версій.
+- profiles — тільки ім'я та місто, без email. Гості бачать лише профілі організаторів публічних зустрічей; учасник також свій, організатор — записаних на його зустрічі. profile_consents — приватна історія версій.
 - events — owner_id, category_id, city_id, title, description, place, starts_at timestamptz, capacity, participant_count (включає власника), cover_path, status, timestamps. Draft → published → cancelled/hidden; hidden тільки адміністратор.
 - event_participants — composite PK; не зберігати організатора як рядок; count + locking захищають останнє місце.
 - bookmarks — composite PK, власні рядки; blocked_users — приватні.
