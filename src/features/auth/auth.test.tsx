@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PILOT } from '@/features/settlements/types';
+import { AuthFailure } from './authApi';
 import { account, CODE, fakeAuthApi, policy } from '@/tests/fakeAuthApi';
 import { renderAt } from '@/tests/render';
 import { RESEND_SECONDS } from './OtpStep';
@@ -188,5 +189,42 @@ describe('сесія', () => {
   it('гість не бачить профілю', () => {
     renderAt('/profile');
     expect(screen.getByText('Увійдіть, щоб переглянути свій профіль.')).toBeInTheDocument();
+  });
+});
+
+describe('видалення акаунта', () => {
+  const member = { name: 'Оля', joinedIds: [], organizedIds: [] };
+  const open = async (auth = fakeAuthApi({ member })) => {
+    const router = renderAt('/profile', { auth });
+    await userEvent.click(await screen.findByRole('button', { name: 'Видалити акаунт' }));
+    return { auth, router };
+  };
+
+  it('без нового коду нічого не видаляється; після нього — вихід на головну', async () => {
+    const { auth, router } = await open();
+    expect(auth.sendCode).not.toHaveBeenCalled();
+    await press('Надіслати код на пошту');
+    expect(auth.sendCode).toHaveBeenCalledWith('olia@example.test', false);
+    await press('Видалити назавжди');
+    expect(auth.deleteAccount).not.toHaveBeenCalled();
+    await type('Код із листа для видалення (6 цифр)', CODE);
+    await press('Видалити назавжди');
+    expect(await screen.findByText('Акаунт видалено')).toBeInTheDocument();
+    expect(auth.deleteAccount).toHaveBeenCalled();
+    expect(auth.signOut).toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('пояснює, чому сервер відмовив; можна передумати', async () => {
+    const auth = fakeAuthApi({ member });
+    auth.deleteAccount.mockRejectedValueOnce(new AuthFailure('upcoming'));
+    await open(auth);
+    await press('Надіслати код на пошту');
+    await type('Код із листа для видалення (6 цифр)', CODE);
+    await press('Видалити назавжди');
+    expect(await screen.findByText(/Спершу скасуйте майбутні зустрічі/)).toBeInTheDocument();
+    expect(auth.signOut).not.toHaveBeenCalled();
+    await press('Ні, залишити');
+    expect(screen.getByRole('button', { name: 'Видалити акаунт' })).toBeInTheDocument();
   });
 });

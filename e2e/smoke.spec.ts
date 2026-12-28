@@ -89,3 +89,14 @@ test('посилання пропуску працює з клавіатури',
   await page.keyboard.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
 });
+
+for (const [width, height] of [[360, 800], [768, 1024], [1366, 768], [1920, 1080]] as const) {
+  test(`без горизонтальної прокрутки на ${width}px`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'ширину задає сам тест');
+    await page.setViewportSize({ width, height });
+    for (const path of screens) {
+      await open(page, path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    }
+  });
+}

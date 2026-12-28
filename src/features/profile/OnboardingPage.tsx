@@ -3,6 +3,7 @@ import { PageFrame } from '@/components/ui/PageFrame';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { useFinishAuth, useReturnTarget, useReturnTo } from '@/features/auth/navigation';
 import { useAuth } from '@/features/auth/session';
+import { DeleteAccount } from './DeleteAccount';
 import { ProfileForm } from './ProfileForm';
 import { SignOutButton } from './SignOutButton';
 
@@ -26,6 +27,8 @@ export function OnboardingPage({ dialog }: { dialog: boolean }) {
           <ProfileForm account={account} needsConsent submitLabel="Зберегти й продовжити" onSaved={() => finish(returnTo)} />
           <div className="stack">
             <SignOutButton />
+            {/* Хто не приймає нові умови, теж має мати змогу піти. */}
+            {account.name && <DeleteAccount />}
           </div>
         </>
       ) : (

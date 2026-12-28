@@ -30,6 +30,7 @@ export function fakeAuthApi({ member = null, signedIn = Boolean(member), stored 
     }),
     signInWithGoogle: vi.fn<AuthApi['signInWithGoogle']>(() => Promise.resolve()),
     signOut: vi.fn<AuthApi['signOut']>(() => Promise.resolve()),
+    deleteAccount: vi.fn<AuthApi['deleteAccount']>(() => Promise.resolve()),
     loadPolicy: () => Promise.resolve(policy),
     loadAccount: () => Promise.resolve(current),
     saveProfile: vi.fn<AuthApi['saveProfile']>((input) => {

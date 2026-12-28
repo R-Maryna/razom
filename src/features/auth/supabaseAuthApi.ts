@@ -45,6 +45,14 @@ export function createSupabaseAuthApi(client: SupabaseClient<Database>): AuthApi
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) throw failure(error);
     },
+    async deleteAccount() {
+      const result = await client.functions.invoke('delete-account', { method: 'POST' });
+      const error = result.error as { context?: unknown } | null;
+      if (!error) return;
+      const response = error.context;
+      const status = response instanceof Response ? response.status : 0;
+      throw new AuthFailure(status === 409 ? 'upcoming' : status === 403 ? 'reauth' : 'unknown');
+    },
     loadPolicy,
     async loadAccount(userId) {
       const [profile, current, policy, joined, organized] = await Promise.all([
@@ -86,6 +94,7 @@ export const unavailableAuthApi: AuthApi = {
   verifyCode: unavailable,
   signInWithGoogle: unavailable,
   signOut: unavailable,
+  deleteAccount: unavailable,
   loadPolicy: unavailable,
   loadAccount: unavailable,
   saveProfile: unavailable,

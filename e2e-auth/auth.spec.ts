@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { cleanup, createEvent, createUser, sql } from '../supabase/tests/integration/helpers';
-import { codeFor, MAIL } from './helpers';
+import { codeFor, MAIL, register } from './helpers';
 
 let eventId: string;
 test.beforeAll(async () => {
@@ -92,4 +92,22 @@ test('вхід із невідомою адресою не розкриває ц
 test('callback без сесії показує зрозумілу помилку', async ({ page }) => {
   await page.goto('/auth/callback?error=access_denied');
   await expect(page.getByRole('alert')).toContainText('Увійти не вдалося');
+});
+
+test('видалення акаунта з профілю: новий код, підтвердження, вихід', async ({ page, request }) => {
+  const email = `e2e-${randomUUID()}@example.test`;
+  registered.push(email);
+  await register(page, 'Ніна', email);
+  const first = await codeFor(request, email);
+  await page.goto('/profile');
+  await page.waitForTimeout(1100);
+  await page.getByRole('button', { name: 'Видалити акаунт' }).click();
+  await page.getByRole('button', { name: 'Надіслати код на пошту' }).click();
+  await expect.poll(() => codeFor(request, email)).not.toBe(first);
+  await page.getByLabel('Код із листа для видалення (6 цифр)').fill(await codeFor(request, email));
+  await accessible(page);
+  await page.getByRole('button', { name: 'Видалити назавжди' }).click();
+  await expect(page.getByText('Акаунт видалено')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Увійти' })).toBeVisible();
+  expect(sql(`select count(*) from auth.users where email='${email}'`)).toBe('0');
 });

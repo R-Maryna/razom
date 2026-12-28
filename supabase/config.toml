@@ -422,3 +422,7 @@ content_path = "./templates/otp-email.html"
 [auth.email.template.magic_link]
 subject = "Код підтвердження — Разом"
 content_path = "./templates/otp-email.html"
+
+# Токен перевіряє сама функція (getUser і свіжість входу).
+[functions.delete-account]
+verify_jwt = false

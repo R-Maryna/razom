@@ -40,7 +40,7 @@ src/
 - app_policy_versions — поточні версії умов і приватності (для локального тесту v1-draft); production замінити погодженими документами.
 
 RPC (... точні імена та параметри див. SQL):
-has_current_profile, complete_profile, create_event, update_event, set_event_cover, publish_event, discard_draft, cancel_event, join_event, leave_event, report_event. 
+delete_account_data (лише service_role, з функції delete-account), has_current_profile, complete_profile, create_event, update_event, set_event_cover, publish_event, discard_draft, cancel_event, join_event, leave_event, report_event. 
 Власні saved/blocked — прямий CRUD під RLS. Публічний каталог — select опублікованих майбутніх events, category/city/profile join, pagination order starts_at,id. Завантажити blocked_users поточного користувача і виключити їх owner_id у каталозі; це персональний фільтр, а не таємність публічних подій. RPC join_event забороняє участь при блокуванні в будь-якому напрямі. Уникай select('*') на приватних таблицях.
 Profile/consents query після Auth. Join/leave invalidate details/catalog/my-events; не показувати оптимістичний success до підтвердження БД. RPC помилки мапити на конкретний український текст (AUTH_REQUIRED, PROFILE_REQUIRED, EVENT_FULL, EVENT_NOT_AVAILABLE, FORBIDDEN, INVALID_*).
  

@@ -28,7 +28,7 @@ export interface ProfileInput {
   policy: Policy;
 }
 
-export type AuthFailureKind = 'rate' | 'code' | 'policy' | 'unavailable' | 'unknown';
+export type AuthFailureKind = 'rate' | 'code' | 'policy' | 'upcoming' | 'reauth' | 'unavailable' | 'unknown';
 
 export class AuthFailure extends Error {
   constructor(readonly kind: AuthFailureKind) {
@@ -40,6 +40,8 @@ export const authMessages: Record<AuthFailureKind, string> = {
   rate: 'Забагато спроб. Зачекайте хвилину й спробуйте ще раз.',
   code: 'Код неправильний або вже не дійсний. Перевірте цифри чи надішліть новий.',
   policy: 'Умови оновилися. Перегляньте їх і підтвердьте згоду ще раз.',
+  upcoming: 'Спершу скасуйте майбутні зустрічі, на які вже записалися люди: «Мої зустрічі» → «Я організовую».',
+  reauth: 'Підтвердження застаріло. Надішліть новий код і спробуйте ще раз.',
   unavailable: 'Вхід зараз не підключено.',
   unknown: 'Не вдалося виконати дію. Перевірте з’єднання та спробуйте ще раз.',
 };
@@ -54,6 +56,8 @@ export interface AuthApi {
   verifyCode: (email: string, code: string) => Promise<AuthUser>;
   signInWithGoogle: (redirectTo: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Сервер вимагає щойно підтвердженого входу. */
+  deleteAccount: () => Promise<void>;
   loadPolicy: () => Promise<Policy>;
   loadAccount: (userId: string) => Promise<Account>;
   saveProfile: (input: ProfileInput) => Promise<void>;

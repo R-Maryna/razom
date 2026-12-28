@@ -6,7 +6,9 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'design', 'supabase/.temp', 'supabase/.branches', 'src/types/database.generated.ts'] },
+  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'design', 'supabase/.temp', 'supabase/.branches',
+    // Deno: інше середовище; поведінку перевіряють тести бази (account.test.ts).
+    'supabase/functions', 'src/types/database.generated.ts'] },
   js.configs.recommended,
   { files: ['scripts/**/*.mjs'], languageOptions: { globals: { console: 'readonly', URL: 'readonly' } } },
   {

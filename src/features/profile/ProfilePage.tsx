@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { useAuth } from '@/features/auth/session';
 import { BlockedList } from './BlockedList';
+import { DeleteAccount } from './DeleteAccount';
 import { ProfileForm } from './ProfileForm';
 import { SignOutButton } from './SignOutButton';
 
@@ -25,6 +26,7 @@ export function ProfilePage() {
           <BlockedList />
           <div className="stack">
             <SignOutButton />
+            <DeleteAccount />
           </div>
         </>
       ) : (

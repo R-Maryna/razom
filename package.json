@@ -19,7 +19,7 @@
     "db:seed": "node scripts/seed-local.mjs",
     "db:settlements": "node scripts/import-settlements.mjs",
     "db:env": "node scripts/local-env.mjs",
-    "db:start": "supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > /dev/null",
+    "db:start": "supabase start -x studio,imgproxy,realtime,logflare,vector,supavisor > /dev/null",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset --local",
     "db:types": "mkdir -p src/types && supabase gen types --lang typescript --local > src/types/database.generated.ts",

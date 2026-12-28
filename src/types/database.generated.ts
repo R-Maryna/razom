@@ -197,14 +197,14 @@ isOneToOne: false
                   ]
                 },"reports": {
                   Row: {
-                    "created_at": string,"details": string | null,"event_id": string,"id": string,"reason": Database["public"]['Enums']["report_reason"],"reporter_id": string,"status": string
+                    "created_at": string,"details": string | null,"event_description": string | null,"event_id": string | null,"event_place": string | null,"event_title": string | null,"expires_at": string | null,"id": string,"reason": Database["public"]['Enums']["report_reason"],"reporter_id": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"details"?: string | null,"event_id": string,"id"?: string,"reason": Database["public"]['Enums']["report_reason"],"reporter_id": string,"status"?: string
+                    "created_at"?: string,"details"?: string | null,"event_description"?: string | null,"event_id"?: string | null,"event_place"?: string | null,"event_title"?: string | null,"expires_at"?: string | null,"id"?: string,"reason": Database["public"]['Enums']["report_reason"],"reporter_id"?: string | null,"status"?: string
                   }
                   Update: {
-                    "created_at"?: string,"details"?: string | null,"event_id"?: string,"id"?: string,"reason"?: Database["public"]['Enums']["report_reason"],"reporter_id"?: string,"status"?: string
+                    "created_at"?: string,"details"?: string | null,"event_description"?: string | null,"event_id"?: string | null,"event_place"?: string | null,"event_title"?: string | null,"expires_at"?: string | null,"id"?: string,"reason"?: Database["public"]['Enums']["report_reason"],"reporter_id"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
@@ -249,6 +249,9 @@ isOneToOne: false
                            },
 "create_event":
 { Args: { "p_accessibility_note"?: string,"p_capacity": number,"p_category_id": string,"p_description": string,"p_place": string,"p_settlement_id": string,"p_starts_at": string,"p_title": string }; Returns: string
+                           },
+"delete_account_data":
+{ Args: { "p_user": string }; Returns: undefined
                            },
 "discard_draft":
 { Args: { "p_event_id": string }; Returns: undefined
