@@ -30,7 +30,7 @@ src/
 
 ## БД
 Схема в supabase/migrations/. 
-- settlements — довідник КАТОТТГ (id = офіційний код), повний імпорт `npm run db:settlements`. is_active — чинність у довіднику, is_launched — чи працює тут сервіс (пілот: лише Рівне), popular_rank — «Популярні міста». Публічне лише читання; пошук — RPC search_settlements (назва або «назва, область чи район», до 15 результатів). Нормалізація апострофа, Unicode, пробілів; pg_trgm для помилок друку.
+- settlements — довідник КАТОТТГ (id = офіційний код), повний імпорт `npm run db:settlements`. is_active — чинність у довіднику, is_launched — чи працює тут сервіс (пілот: лише Рівне), popular_rank — «Популярні міста». is_occupied — тимчасово окуповані (data/occupied-settlements.txt), недоступні для вибору. Публічне лише читання; пошук — RPC search_settlements (назва або «назва, область чи район», до 15 результатів). Нормалізація апострофа, Unicode, пробілів; pg_trgm для помилок друку.
 - categories — стабільні slug ID.
 - profiles — тільки ім'я та місто, без email. Гості бачать лише профілі організаторів публічних зустрічей; учасник також свій, організатор — записаних на його зустрічі. profile_consents — приватна історія версій.
 - events — owner_id, category_id, settlement_id, title, description, place, starts_at timestamptz, capacity, participant_count (включає власника), cover_path, status, timestamps. Draft → published → cancelled/hidden; hidden тільки адміністратор.

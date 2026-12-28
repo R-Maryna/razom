@@ -69,6 +69,12 @@ for (const row of rows(source)) {
 // Захист від обрізаного чи чужого файлу: інакше майже все стало б «нечинним».
 if (settlements.length < 25_000) throw new Error(`Знайдено лише ${settlements.length} населених пунктів — перевірте файл`);
 
+// Тимчасово окуповані: у довіднику лишаються (для наявних профілів і зустрічей), але їх не можна обрати.
+const occupied = readFileSync('data/occupied-settlements.txt', 'utf8').split('\n').filter((line) => /^UA\d{17}$/.test(line));
+const known = new Set(settlements.map(([code]) => code));
+const unknown = occupied.filter((code) => !known.has(code));
+if (unknown.length) throw new Error(`Кодів окупованих немає в довіднику: ${unknown.length} (${unknown.slice(0, 3).join(', ')})`);
+
 const escape = (value) => (value == null ? '\\N' : value.replace(/\\/g, '\\\\').replace(/[\t\r\n]+/g, ' '));
 const script = `begin;
 create temporary table incoming(id text primary key, name text, type text, region_name text, district_name text, community_name text) on commit drop;
@@ -80,9 +86,15 @@ insert into public.settlements(id,name,type,region_name,district_name,community_
  on conflict(id) do update set name=excluded.name, type=excluded.type, region_name=excluded.region_name,
   district_name=excluded.district_name, community_name=excluded.community_name, is_active=true;
 update public.settlements s set is_active=false where not exists(select 1 from incoming i where i.id=s.id);
+create temporary table occupied(id text primary key) on commit drop;
+copy occupied from stdin;
+${occupied.join('\n')}
+\\.
+update public.settlements s set is_occupied=exists(select 1 from occupied o where o.id=s.id);
+update public.settlements set is_launched=false where is_occupied and is_launched;
 commit;
 analyze public.settlements;
-select 'чинних: ' || count(*) filter (where is_active) || ', нечинних: ' || count(*) filter (where not is_active) from public.settlements;
+select 'чинних: ' || count(*) filter (where is_active) || ', нечинних: ' || count(*) filter (where not is_active) || ', окупованих (недоступні для вибору): ' || count(*) filter (where is_occupied) from public.settlements;
 `;
 
 // docker exec у локальний контейнер: віддалена база тут недосяжна.

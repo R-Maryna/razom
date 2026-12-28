@@ -156,7 +156,7 @@ function InlinePicker({ value, onChange, context, disabled, onPendingChange, err
         </>
       )}
       {value && !value.is_active && (
-        <p className="place-hint">Цього населеного пункту вже немає в довіднику. Оберіть актуальний.</p>
+        <p className="place-hint">Цей населений пункт зараз недоступний для вибору. Оберіть інший.</p>
       )}
       {open && (
         <SettlementSearch

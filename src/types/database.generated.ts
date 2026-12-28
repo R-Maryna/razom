@@ -223,14 +223,14 @@ isOneToOne: false
                   ]
                 },"settlements": {
                   Row: {
-                    "community_name": string | null,"district_name": string | null,"id": string,"is_active": boolean,"is_launched": boolean,"name": string,"popular_rank": number | null,"region_name": string | null,"search_name": string,"type": string
+                    "community_name": string | null,"district_name": string | null,"id": string,"is_active": boolean,"is_launched": boolean,"is_occupied": boolean,"name": string,"popular_rank": number | null,"region_name": string | null,"search_name": string,"type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_name"?: string | null,"district_name"?: string | null,"id": string,"is_active"?: boolean,"is_launched"?: boolean,"name": string,"popular_rank"?: number | null,"region_name"?: string | null,"search_name"?: never,"type": string
+                    "community_name"?: string | null,"district_name"?: string | null,"id": string,"is_active"?: boolean,"is_launched"?: boolean,"is_occupied"?: boolean,"name": string,"popular_rank"?: number | null,"region_name"?: string | null,"search_name"?: never,"type": string
                   }
                   Update: {
-                    "community_name"?: string | null,"district_name"?: string | null,"id"?: string,"is_active"?: boolean,"is_launched"?: boolean,"name"?: string,"popular_rank"?: number | null,"region_name"?: string | null,"search_name"?: never,"type"?: string
+                    "community_name"?: string | null,"district_name"?: string | null,"id"?: string,"is_active"?: boolean,"is_launched"?: boolean,"is_occupied"?: boolean,"name"?: string,"popular_rank"?: number | null,"region_name"?: string | null,"search_name"?: never,"type"?: string
                   }
                   Relationships: [
                     
@@ -278,6 +278,7 @@ isOneToOne: false
 "id": string,
 "is_active": boolean,
 "is_launched": boolean,
+"is_occupied": boolean,
 "name": string,
 "popular_rank": number | null,
 "region_name": string | null,

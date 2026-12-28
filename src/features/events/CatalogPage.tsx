@@ -72,7 +72,7 @@ function useSelectedSettlement(id: string): Settlement | null {
   const api = useSettlementsApi();
   const chosen = useQuery({ queryKey: ['settlements', 'byId', id], queryFn: () => api.byId(id), enabled: id !== PILOT.id });
   if (id === PILOT.id) return PILOT;
-  return chosen.isPending ? null : (chosen.data ?? PILOT);
+  return chosen.isPending ? null : chosen.data?.is_active ? chosen.data : PILOT;
 }
 
 function Categories({ className, selected, onSelect }: { className: string; selected: string; onSelect: (id: string) => void }) {

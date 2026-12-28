@@ -6,7 +6,7 @@ import type { Settlement } from './types';
 
 /** Стільки результатів показуємо; один зайвий запитуємо, щоб знати, чи є ще. */
 export const SEARCH_LIMIT = 15;
-export const SETTLEMENT_COLUMNS = 'id, name, type, region_name, district_name, community_name, is_active, is_launched';
+export const SETTLEMENT_COLUMNS = 'id, name, type, region_name, district_name, community_name, is_active, is_launched, is_occupied';
 
 export interface SettlementsApi {
   search: (query: string, signal?: AbortSignal) => Promise<{ items: Settlement[]; more: boolean }>;
@@ -24,7 +24,8 @@ export const toSettlement = (row: Row): Settlement => ({
   region_name: row.region_name,
   district_name: row.district_name,
   community_name: row.community_name,
-  is_active: row.is_active,
+  // Для інтерфейсу окупований так само недоступний для вибору, як і нечинний.
+  is_active: row.is_active && !row.is_occupied,
   is_launched: row.is_launched,
 });
 
@@ -45,6 +46,7 @@ export function createSupabaseSettlementsApi(client: SupabaseClient<Database>): 
         .select(SETTLEMENT_COLUMNS)
         .not('popular_rank', 'is', null)
         .eq('is_active', true)
+        .eq('is_occupied', false)
         .order('popular_rank');
       return (check(await request) ?? []).map(toSettlement);
     },

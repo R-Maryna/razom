@@ -84,3 +84,24 @@ describe('захист довідника й підміни id', () => {
     expect((await member.client.rpc('publish_event', { p_event_id: draft })).error?.message).toBe('EVENT_NOT_AVAILABLE');
   });
 });
+
+describe('тимчасово окуповані', () => {
+  const MARIUPOL = "select id from public.settlements where name='Маріуполь' and type='city'";
+
+  it('їх немає в пошуку, а профіль сервер не приймає', async () => {
+    const id = sql(MARIUPOL);
+    expect((await search('Маріуполь')).map((s) => s.id)).not.toContain(id);
+    expect((await search('Сімферополь, Крим')).length).toBe(0);
+    const saved = await member.client.rpc('complete_profile', {
+      p_display_name: 'Тест', p_settlement_id: id, p_terms_version: 'v1-draft', p_privacy_version: 'v1-draft',
+    });
+    expect(saved.error?.message).toBe('INVALID_SETTLEMENT');
+    expect((await member.client.rpc('create_event', eventArgs({ p_settlement_id: id }))).error?.message).toBe('INVALID_SETTLEMENT');
+  });
+
+  it('прифронтові, але не окуповані міста лишаються', async () => {
+    for (const name of ['Херсон', 'Запоріжжя', 'Краматорськ', 'Харків']) {
+      expect((await search(name))[0]).toMatchObject({ name, type: 'city' });
+    }
+  });
+});

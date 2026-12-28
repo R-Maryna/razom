@@ -6,7 +6,7 @@ export interface Settlement {
   region_name: string | null;
   district_name: string | null;
   community_name: string | null;
-  /** Чинність у довіднику. */
+  /** Чи можна обрати: чинний у довіднику й не тимчасово окупований. */
   is_active: boolean;
   /** Чи працює тут сервіс; сервер перевіряє це сам. */
   is_launched: boolean;
