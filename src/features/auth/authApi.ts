@@ -1,0 +1,58 @@
+export interface AuthUser {
+  id: string;
+  email: string;
+}
+
+export interface Policy {
+  terms: string;
+  privacy: string;
+}
+
+export interface Account {
+  /** null, доки профіль не створено. */
+  name: string | null;
+  cityId: string | null;
+  /** Є профіль і згода з чинними версіями. */
+  complete: boolean;
+  policy: Policy;
+  joinedIds: string[];
+  organizedIds: string[];
+}
+
+export interface ProfileInput {
+  name: string;
+  cityId: string;
+  /** Версії, з якими людина щойно погодилась. */
+  policy: Policy;
+}
+
+export type AuthFailureKind = 'rate' | 'code' | 'policy' | 'unavailable' | 'unknown';
+
+export class AuthFailure extends Error {
+  constructor(readonly kind: AuthFailureKind) {
+    super(kind);
+  }
+}
+
+export const authMessages: Record<AuthFailureKind, string> = {
+  rate: 'Забагато спроб. Зачекайте хвилину й спробуйте ще раз.',
+  code: 'Код неправильний або вже не дійсний. Перевірте цифри чи надішліть новий.',
+  policy: 'Умови оновилися. Перегляньте їх і підтвердьте згоду ще раз.',
+  unavailable: 'Вхід зараз не підключено.',
+  unknown: 'Не вдалося виконати дію. Перевірте з’єднання та спробуйте ще раз.',
+};
+
+export const messageFor = (error: unknown) => authMessages[error instanceof AuthFailure ? error.kind : 'unknown'];
+
+export interface AuthApi {
+  /** undefined — сесію ще перевіряємо; null — гість. */
+  initialUser: AuthUser | null | undefined;
+  onUserChange: (listener: (user: AuthUser | null) => void) => () => void;
+  sendCode: (email: string, register: boolean) => Promise<void>;
+  verifyCode: (email: string, code: string) => Promise<AuthUser>;
+  signInWithGoogle: (redirectTo: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  loadPolicy: () => Promise<Policy>;
+  loadAccount: (userId: string) => Promise<Account>;
+  saveProfile: (input: ProfileInput) => Promise<void>;
+}

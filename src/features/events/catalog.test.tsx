@@ -140,20 +140,6 @@ describe('гість і вхід', () => {
     expect(screen.queryByRole('button', { name: 'Я організовую' })).not.toBeInTheDocument();
   });
 
-  it('форми входу перевіряють поля й не імітують успіх', async () => {
-    renderAt('/register');
-    await userEvent.click(screen.getByRole('button', { name: 'Отримати код' }));
-    expect(await screen.findByText('Потрібна ваша згода')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Приймаю умови/)).not.toBeChecked();
-
-    await userEvent.type(screen.getByLabelText('Ваше імʼя'), 'Олена');
-    await userEvent.type(screen.getByLabelText('Електронна пошта'), 'olena@example.com');
-    await userEvent.click(screen.getByLabelText(/Приймаю умови/));
-    await userEvent.click(screen.getByRole('button', { name: 'Отримати код' }));
-    expect(await screen.findByText(/лист не надіслано, профіль не створено/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Увійти' })).toBeInTheDocument();
-  });
-
   it('збережені залишаються на пристрої', async () => {
     renderAt('/');
     await screen.findByText('7 подій');
@@ -183,7 +169,7 @@ describe('учасник (лише в тестах)', () => {
 
   it('бачить форму створення з помилками перевірки', async () => {
     renderAt('/events/new', { member });
-    await userEvent.click(screen.getByRole('button', { name: 'Створити зустріч' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Створити зустріч' }));
     expect(await screen.findByText('Назва: від 3 до 100 знаків')).toBeInTheDocument();
     expect(screen.getByLabelText('Назва зустрічі')).toHaveAttribute('aria-invalid', 'true');
   });

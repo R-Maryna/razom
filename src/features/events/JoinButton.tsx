@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { useToast } from '@/components/ui/toast';
-import { useMember } from '@/features/auth/session';
+import { useEntryPath, useMember } from '@/features/auth/session';
 import { joinState, joinLabels } from './joinState';
 import type { EventSummary } from './types';
 
@@ -10,6 +10,7 @@ import type { EventSummary } from './types';
  */
 export function JoinButton({ event, inDetails = false }: { event: EventSummary; inDetails?: boolean }) {
   const member = useMember();
+  const entry = useEntryPath();
   const location = useLocation();
   const toast = useToast();
   const state = joinState(event, member, new Date());
@@ -26,7 +27,7 @@ export function JoinButton({ event, inDetails = false }: { event: EventSummary; 
     return (
       <Link
         className="btn"
-        to={`/register?returnTo=${encodeURIComponent(`/events/${event.id}`)}`}
+        to={entry(`/events/${event.id}`)}
         state={{ background }}
         replace={inDetails}
         preventScrollReset

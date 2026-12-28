@@ -3,23 +3,26 @@ import { render } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { routes } from '@/app/routes';
-import { SessionContext, type Member } from '@/features/auth/session';
+import type { AuthApi } from '@/features/auth/authApi';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import type { Member } from '@/features/auth/session';
 import type { EventsApi } from '@/features/events/api';
 import { EventsApiContext } from '@/features/events/eventsContext';
 import { fixtureEventsApi } from '@/features/events/fixtures/fixtureEventsApi';
+import { fakeAuthApi } from './fakeAuthApi';
 
 export function renderAt(
   path: string,
-  { member = null, api = fixtureEventsApi, routeTree = routes }: { member?: Member | null; api?: EventsApi; routeTree?: RouteObject[] } = {},
+  { member = null, auth = fakeAuthApi({ member }), api = fixtureEventsApi, routeTree = routes }: { member?: Member | null; auth?: AuthApi; api?: EventsApi; routeTree?: RouteObject[] } = {},
 ) {
   const router = createMemoryRouter(routeTree, { initialEntries: [path] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <EventsApiContext.Provider value={api}>
-        <SessionContext.Provider value={member}>
+        <AuthProvider api={auth}>
           <RouterProvider router={router} />
-        </SessionContext.Provider>
+        </AuthProvider>
       </EventsApiContext.Provider>
     </QueryClientProvider>,
   );

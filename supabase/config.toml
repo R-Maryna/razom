@@ -413,3 +413,12 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# Листи з 6-значним кодом (локально потрапляють у Mailpit: http://127.0.0.1:54324).
+[auth.email.template.confirmation]
+subject = "Код підтвердження — Разом"
+content_path = "./templates/otp-email.html"
+
+[auth.email.template.magic_link]
+subject = "Код підтвердження — Разом"
+content_path = "./templates/otp-email.html"

@@ -13,5 +13,10 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 320, height: 720 } } },
   ],
-  webServer: { command: 'npm run dev -- --port 5174 --bypass-lock', url: baseURL, reuseExistingServer: false },
+  webServer: {
+    command: 'npm run dev -- --port 5174 --bypass-lock', url: baseURL,
+    reuseExistingServer: false,
+    // Ці тести перевіряють гостя без бази, незалежно від локальних .env-файлів.
+    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
+  },
 });

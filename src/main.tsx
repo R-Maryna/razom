@@ -9,16 +9,21 @@ import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { AppErrorBoundary } from '@/app/AppErrorBoundary';
 import { createQueryClient } from '@/app/queryClient';
+import { AuthProvider } from '@/features/auth/AuthProvider';
 import { routes } from '@/app/routes';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Не знайдено елемент #root');
 
+const router = createBrowserRouter(routes);
+
 createRoot(root).render(
   <StrictMode>
     <AppErrorBoundary>
       <QueryClientProvider client={createQueryClient()}>
-        <RouterProvider router={createBrowserRouter(routes)} />
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
       </QueryClientProvider>
     </AppErrorBoundary>
   </StrictMode>,

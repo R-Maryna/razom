@@ -1,11 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { z } from 'zod';
 import { PageFrame } from '@/components/ui/PageFrame';
-import { activeCities, defaultCity } from '@/features/events/catalog';
-import { safeReturnTo } from '@/lib/returnTo';
+import { defaultCity } from '@/features/events/catalog';
+import { env } from '@/lib/env';
+import { writeReturnTo } from './oauthReturn';
+import { messageFor, type Policy } from './authApi';
+import { CityField, ConsentField, TextField } from './fields';
+import { useFinishAuth, useReturnTo } from './navigation';
+import { OtpStep } from './OtpStep';
+import { consentSchema, nameSchema } from './schemas';
+import { useAuth } from './session';
 
 const reasons = (returnTo: string) =>
   returnTo === '/events/new'
@@ -14,115 +21,128 @@ const reasons = (returnTo: string) =>
       ? 'Щоб приєднатися до зустрічі, увійдіть або створіть профіль.'
       : 'Знайомтеся, організовуйте зустрічі та долучайтеся до них.';
 
+const tabs = [
+  { id: 'register', name: 'Реєстрація' },
+  { id: 'login', name: 'Вхід' },
+] as const;
+
+/** Дані реєстрації тримаємо лише в памʼяті до підтвердження пошти. */
+export interface Draft {
+  email: string;
+  profile: { name: string; cityId: string; policy: Policy } | null;
+}
+
 export function AuthPage({ mode, dialog }: { mode: 'login' | 'register'; dialog: boolean }) {
-  const [params] = useSearchParams();
+  const returnTo = useReturnTo();
   const location = useLocation();
-  const returnTo = safeReturnTo(params.get('returnTo'));
-  const tabs = [
-    { id: 'register', name: 'Реєстрація' },
-    { id: 'login', name: 'Вхід' },
-  ] as const;
+  const finish = useFinishAuth();
+  const { status } = useAuth();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const title = mode === 'register' ? 'Реєстрація' : 'Вхід';
+
+  // Уже увійшли (не під час введення коду — тоді перехід робить OtpStep).
+  if (!draft && status === 'member') return <Navigate to={returnTo} replace state={location.state as unknown} />;
+  if (!draft && status === 'incomplete') {
+    return <Navigate to={`/onboarding?returnTo=${encodeURIComponent(returnTo)}`} replace state={location.state as unknown} />;
+  }
 
   return (
-    <PageFrame title={mode === 'register' ? 'Реєстрація' : 'Вхід'} dialog={dialog}>
-      <p>{reasons(returnTo)}</p>
-      <nav className="auth-tabs" aria-label="Вхід або реєстрація">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.id}
-            to={`/${tab.id}?returnTo=${encodeURIComponent(returnTo)}`}
-            state={location.state as unknown}
-            replace
-            preventScrollReset
-            aria-current={mode === tab.id ? 'page' : undefined}
-          >
-            {tab.name}
-          </Link>
-        ))}
-      </nav>
-      <AuthForm key={mode} register={mode === 'register'} />
+    <PageFrame title={title} dialog={dialog}>
+      {draft ? (
+        <OtpStep draft={draft} onBack={() => setDraft(null)} onDone={(complete) => finish(complete ? returnTo : `/onboarding?returnTo=${encodeURIComponent(returnTo)}`)} />
+      ) : (
+        <>
+          <p>{reasons(returnTo)}</p>
+          <nav className="auth-tabs" aria-label="Вхід або реєстрація">
+            {tabs.map((tab) => (
+              <Link
+                key={tab.id}
+                to={`/${tab.id}?returnTo=${encodeURIComponent(returnTo)}`}
+                state={location.state as unknown}
+                replace
+                preventScrollReset
+                aria-current={mode === tab.id ? 'page' : undefined}
+              >
+                {tab.name}
+              </Link>
+            ))}
+          </nav>
+          <EmailForm key={mode} register={mode === 'register'} onSent={setDraft} />
+          {env.googleAuthEnabled && <GoogleButton returnTo={returnTo} />}
+        </>
+      )}
     </PageFrame>
   );
 }
 
-const email = z.string().trim().pipe(z.email('Введіть адресу у форматі імʼя@пошта.ua'));
+const email = z.string().trim().toLowerCase().pipe(z.email('Введіть адресу у форматі імʼя@пошта.ua'));
 const loginSchema = z.object({ email, name: z.string(), city: z.string(), consent: z.boolean() });
-const registerSchema = loginSchema.extend({
-  name: z.string().trim().min(2, 'Імʼя: від 2 до 40 знаків').max(40, 'Імʼя: від 2 до 40 знаків'),
-  consent: z.boolean().refine((v) => v, 'Потрібна ваша згода'),
-});
+const registerSchema = loginSchema.extend({ name: nameSchema, consent: consentSchema });
 
-function AuthForm({ register: isRegister }: { register: boolean }) {
-  const [sent, setSent] = useState(false);
+function EmailForm({ register: isRegister, onSent }: { register: boolean; onSent: (draft: Draft) => void }) {
+  const { api } = useAuth();
+  const [failure, setFailure] = useState('');
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(isRegister ? registerSchema : loginSchema),
     defaultValues: { email: '', name: '', city: defaultCity.id, consent: false },
   });
-  const invalid = (name: 'email' | 'name' | 'consent') => ({
-    'aria-invalid': Boolean(errors[name]),
-    'aria-describedby': errors[name] ? `auth-${name}-error` : undefined,
+
+  const send = handleSubmit(async (values) => {
+    setFailure('');
+    try {
+      // Фіксуємо версії умов, з якими людина погоджується зараз.
+      const profile = isRegister ? { name: values.name, cityId: values.city, policy: await api.loadPolicy() } : null;
+      await api.sendCode(values.email, isRegister);
+      onSent({ email: values.email, profile });
+    } catch (error) {
+      setFailure(messageFor(error));
+    }
   });
-  const message = (name: 'email' | 'name' | 'consent') =>
-    errors[name] && (
-      <p className="form-error" id={`auth-${name}-error`}>
-        {errors[name].message}
-      </p>
-    );
 
   return (
-    <form className="auth-form" noValidate onSubmit={(e) => void handleSubmit(() => setSent(true))(e)}>
+    <form className="auth-form" noValidate onSubmit={(e) => void send(e)}>
       {isRegister && (
         <>
-          <label>
-            Ваше імʼя
-            <input {...register('name')} {...invalid('name')} maxLength={40} autoComplete="given-name" placeholder="Наприклад, Олена" />
-          </label>
-          {message('name')}
-          <label>
-            Місто
-            <select {...register('city')}>
-              {activeCities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <TextField label="Ваше імʼя" {...register('name')} error={errors.name?.message} maxLength={40} autoComplete="given-name" placeholder="Наприклад, Олена" />
+          <CityField {...register('city')} />
         </>
       )}
-      <label>
-        Електронна пошта
-        <input {...register('email')} {...invalid('email')} type="email" autoComplete="email" maxLength={100} />
-      </label>
-      {message('email')}
-      {isRegister && (
-        <>
-          <label className="check">
-            <input type="checkbox" {...register('consent')} {...invalid('consent')} />
-            <span>Приймаю умови користування та політику приватності</span>
-          </label>
-          {message('consent')}
-          <p className="legal-links">
-            <Link className="text-link" to="/terms">
-              Умови
-            </Link>
-            <Link className="text-link" to="/privacy">
-              Приватність
-            </Link>
-          </p>
-        </>
-      )}
-      <p className="demo-note">Пароль не потрібен: ми надсилатимемо одноразовий код на пошту.</p>
-      <button type="submit" className="btn">
-        Отримати код
+      <TextField label="Електронна пошта" {...register('email')} error={errors.email?.message} type="email" autoComplete="email" maxLength={100} />
+      {isRegister && <ConsentField {...register('consent')} error={errors.consent?.message} />}
+      <p className="demo-note">Пароль не потрібен: ми надішлемо одноразовий код на пошту.</p>
+      <button type="submit" className="btn" disabled={isSubmitting}>
+        {isSubmitting ? 'Надсилаємо…' : 'Отримати код'}
       </button>
-      <p className="notice-status" role="status">
-        {sent && 'Вхід ще не підключено: лист не надіслано, профіль не створено.'}
+      <p className="form-error" role="alert">
+        {failure}
       </p>
     </form>
+  );
+}
+
+function GoogleButton({ returnTo }: { returnTo: string }) {
+  const { api } = useAuth();
+  const [failure, setFailure] = useState('');
+  const start = async () => {
+    writeReturnTo(returnTo);
+    try {
+      await api.signInWithGoogle(`${env.appUrl ?? window.location.origin}/auth/callback`);
+    } catch (error) {
+      setFailure(messageFor(error));
+    }
+  };
+  return (
+    <div className="stack">
+      <button type="button" className="btn secondary" onClick={() => void start()}>
+        Продовжити з Google
+      </button>
+      <p className="form-error" role="alert">
+        {failure}
+      </p>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, ScrollRestoration, useLocation } from 'react-router';
-import { useMember } from '@/features/auth/session';
+import { useAuth, useMember } from '@/features/auth/session';
 import { CreateEventLink } from '@/features/events/CreateEventLink';
 import { readStored, writeStored } from '@/lib/storage';
 
@@ -79,7 +79,17 @@ export function AppLayout({ children, dialog }: { children: ReactNode; dialog: R
 
 function HeaderAuthLinks() {
   const location = useLocation();
+  const { status } = useAuth();
   const background = (location.state as { background?: unknown } | null)?.background ?? location;
+  // Доки сесію не перевірено, не показуємо «Увійти» тому, хто вже увійшов.
+  if (status === 'loading') return null;
+  if (status === 'incomplete' || status === 'error') {
+    return (
+      <Link className="btn" to="/onboarding" state={{ background }} preventScrollReset>
+        Завершити профіль
+      </Link>
+    );
+  }
   return (
     <>
       <Link className="login-btn" to="/login" state={{ background }} preventScrollReset>
