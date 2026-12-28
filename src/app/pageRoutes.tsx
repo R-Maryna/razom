@@ -1,0 +1,28 @@
+import type { RouteObject } from 'react-router';
+import { AuthPage } from '@/features/auth/AuthPage';
+import { CatalogPage } from '@/features/events/CatalogPage';
+import { CreateEventPage } from '@/features/events/CreateEventPage';
+import { EventDetails } from '@/features/events/EventDetails';
+import { MyEventsPage } from '@/features/events/MyEventsPage';
+import { SavedPage } from '@/features/events/SavedPage';
+import { NotFoundPage } from './NotFoundPage';
+import { PlaceholderPage } from './PlaceholderPage';
+import { placeholders } from './placeholders';
+
+const framed = (dialog: boolean): RouteObject[] => [
+  { path: '/events/new', element: <CreateEventPage dialog={dialog} /> },
+  { path: '/events/:id', element: <EventDetails dialog={dialog} /> },
+  { path: '/login', element: <AuthPage mode="login" dialog={dialog} /> },
+  { path: '/register', element: <AuthPage mode="register" dialog={dialog} /> },
+];
+
+export const dialogRoutes: RouteObject[] = [...framed(true), { path: '*', element: null }];
+
+export const pageRoutes: RouteObject[] = [
+  { path: '/', element: <CatalogPage /> },
+  { path: '/saved', element: <SavedPage /> },
+  { path: '/my-events', element: <MyEventsPage /> },
+  ...framed(false),
+  ...placeholders.map(({ path, title }) => ({ path, element: <PlaceholderPage title={title} /> })),
+  { path: '*', element: <NotFoundPage /> },
+];

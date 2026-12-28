@@ -1,0 +1,38 @@
+import { Link } from 'react-router';
+import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
+import { useBookmarks } from '@/features/bookmarks/bookmarks';
+import { useMember } from '@/features/auth/session';
+import { EventCard } from './EventCard';
+import { useEventsByIds } from './eventsContext';
+
+export function SavedPage() {
+  const { ids } = useBookmarks();
+  const member = useMember();
+  const events = useEventsByIds(ids);
+
+  return (
+    <>
+      <title>Збережені зустрічі — Разом</title>
+      <h1>Збережені зустрічі</h1>
+      {!member && <p className="muted">Збережені зустрічі зберігаються лише на цьому пристрої.</p>}
+      {events.isPending ? (
+        <LoadingCards />
+      ) : events.isError ? (
+        <ErrorBanner onRetry={() => void events.refetch()} />
+      ) : events.data.length === 0 ? (
+        <EmptyState title="Ще немає збережених зустрічей" text="Перегляньте зустрічі та оберіть цікаву.">
+          <Link className="btn" to="/">
+            Переглянути зустрічі
+          </Link>
+        </EmptyState>
+      ) : (
+        <div className="cards">
+          <h2 className="visually-hidden">Список зустрічей</h2>
+          {events.data.map((event) => (
+            <EventCard key={event.id} event={event} showCity />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

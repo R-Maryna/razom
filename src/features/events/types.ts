@@ -14,6 +14,8 @@ export interface EventSummary {
   /** Включає організатора. */
   participantCount: number;
   organizerName: string;
+  accessibilityNote: string | null;
+  /** URL обкладинки або null, тоді показуємо заставку категорії. */
   coverPath: string | null;
   status: EventStatus;
 }

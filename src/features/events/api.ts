@@ -11,10 +11,15 @@ export interface EventsApi {
  * Fixtures доступні лише в dev/test: у production-збірці Vite вилучає цю гілку разом з імпортом.
  * Реалізацію на Supabase буде додано на етапі роботи з подіями.
  */
-export async function getEventsApi(): Promise<EventsApi> {
+async function loadApi(): Promise<EventsApi> {
   if (import.meta.env.DEV) {
     const { fixtureEventsApi } = await import('./fixtures/fixtureEventsApi');
     return fixtureEventsApi;
   }
   throw new Error('EVENTS_API_NOT_CONFIGURED');
 }
+
+export const defaultEventsApi: EventsApi = {
+  listUpcoming: async () => (await loadApi()).listUpcoming(),
+  getById: async (id) => (await loadApi()).getById(id),
+};

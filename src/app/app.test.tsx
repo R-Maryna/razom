@@ -1,19 +1,9 @@
-import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
-import { createMemoryRouter, type RouteObject } from 'react-router';
-import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderAt } from '@/tests/render';
 import { AppErrorBoundary } from './AppErrorBoundary';
-import { createQueryClient } from './queryClient';
-import { placeholderRoutes, routes } from './routes';
-
-function renderAt(path: string, routeTree: RouteObject[] = routes) {
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={createMemoryRouter(routeTree, { initialEntries: [path] })} />
-    </QueryClientProvider>,
-  );
-}
+import { placeholders } from './placeholders';
+import { routes } from './routes';
 
 function Broken(): never {
   throw new Error('секретні деталі');
@@ -24,14 +14,14 @@ beforeEach(() => {
 });
 
 describe('маршрути', () => {
-  it('головна показує слоган і демодані через EventsApi', async () => {
+  it('головна має затверджені слоган і підзаголовок', () => {
     renderAt('/');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Життя цікавіше разом.');
-    expect(await screen.findByText('Демонстраційних зустрічей завантажено: 6')).toBeInTheDocument();
+    expect(screen.getByText('Знайди компанію для того, що любиш. У твоєму місті.')).toBeInTheDocument();
   });
 
-  it.each(placeholderRoutes)('/$path → $title', ({ path, title }) => {
-    renderAt(`/${path.replace(':id', 'demo-1')}`);
+  it.each(placeholders)('$path → $title', ({ path, title }) => {
+    renderAt(path.replace(':id', 'demo-1'));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title);
   });
 
@@ -50,7 +40,7 @@ describe('обробка помилок', () => {
   });
 
   it('помилка сторінки не розкриває деталей', () => {
-    renderAt('/', [{ ...routes[0], index: false, children: [{ index: true, element: <Broken /> }] }]);
+    renderAt('/', { routeTree: [{ ...routes[0]!, element: <Broken /> }] });
     expect(screen.getByRole('alert')).toHaveTextContent('Щось пішло не так');
     expect(document.body).not.toHaveTextContent('секретні деталі');
   });

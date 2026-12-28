@@ -1,0 +1,84 @@
+@media (min-width: 1100px) {
+  .side-layout .event { min-height: 220px; }
+  .side-layout .event-desc { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .wrap { padding-inline: 22px; }
+  .side-layout { grid-template-columns: 205px minmax(0, 1fr); gap: 18px; }
+  .category-tiles .cat { font-size: 0.875rem; padding-inline: 2px; }
+  .cards { grid-template-columns: 1fr; }
+  .side-layout .event { grid-template-columns: 150px minmax(0, 1fr); min-height: 180px; }
+  .hero-copy { padding: 24px; }
+  .header-inner { gap: 8px; }
+  .account-tools { gap: 5px; }
+  .nav a { font-size: 0.88rem; padding: 8px 7px; }
+  .header-create { display: none; }
+  .logo { font-size: 1.8rem; }
+}
+
+/* У режимі «Аа» шапка переноситься, а не виходить за екран. */
+.big-text .header-inner { flex-wrap: wrap; }
+
+/* Вузький планшет: пошук у два рядки, щоб значення в списках не обрізались. */
+@media (min-width: 741px) and (max-width: 900px) {
+  .filters { display: grid; grid-template-columns: 1fr 1fr auto; }
+  .filters .field:first-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 740px) {
+  .wrap { padding-inline: 16px; }
+  .header-inner { flex-wrap: wrap; gap: 5px; min-height: 0; padding-block: 10px 8px; }
+  .logo { font-size: 1.65rem; gap: 4px; }
+  .account-tools { gap: 5px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .account-tools .btn { font-size: 0.875rem; padding: 9px 10px; min-height: var(--touch-min); }
+  .login-btn { font-size: 0.875rem; padding: 7px; min-height: var(--touch-min); }
+  .nav { order: 3; width: 100%; justify-content: space-between; margin-top: 5px; }
+  .nav a { flex: 1; font-size: 0.88rem; min-height: var(--touch-min); padding: 7px 3px; }
+  .profile-btn { max-width: 145px; }
+  .main { padding-block: 17px 28px; }
+  .side-layout { display: block; }
+  .side { display: none; }
+  .hero { grid-template-columns: 1fr; min-height: 0; }
+  .hero-copy { padding: 23px; }
+  .hero h1 { font-size: clamp(2.05rem, 9vw, 2.7rem); letter-spacing: -1.2px; }
+  .hero p { font-size: 1rem; margin: 10px 0 15px; }
+  .hero-photo { height: auto; min-height: 155px; aspect-ratio: 2.1; }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 12px; padding: 11px; }
+  .filters .field:first-child, .filters .btn { grid-column: 1 / -1; }
+  .quick { gap: 6px; margin-bottom: 15px; }
+  .quick button { font-size: 0.875rem; padding: 7px 11px; }
+  .category-grid.mobile-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 14px 0 18px; }
+  .category-grid .cat { min-height: 48px; gap: 8px; padding: 8px 10px; font-size: 0.9rem; text-align: left; }
+  .category-grid .emoji { font-size: 1.15rem; width: 23px; flex: none; }
+  .results-head { margin: 19px 0 11px; }
+  .results-head h2 { font-size: 1.45rem; }
+  .side-layout .event, .event { grid-template-columns: 107px minmax(0, 1fr); min-height: 177px; }
+  .event-body { padding: 13px; }
+  .event-title { font-size: 1.13rem; }
+  .event-desc { display: none; }
+  .event-actions { gap: 6px; }
+  .event-actions .btn { flex: 1; white-space: normal; }
+  .dialog { padding: 19px; }
+  .panel { padding: 19px; }
+  .form { grid-template-columns: 1fr; }
+  .form .wide { grid-column: auto; }
+  .big-text .side-layout .event { grid-template-columns: 90px minmax(0, 1fr); }
+  /* Довга форма на телефоні займає весь екран. */
+  .modal:has(.form) { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+}
+
+@media (max-width: 400px) {
+  .logo { font-size: 1.45rem; }
+  .logo-mark { width: 29px; transform: scale(0.75); transform-origin: left; }
+  .account-tools { width: 100%; }
+  .btn { white-space: normal; }
+}
+
+@media (max-width: 360px) {
+  .wrap { padding-inline: 10px; }
+  .side-layout .event, .event { grid-template-columns: 85px minmax(0, 1fr); }
+  .filters { grid-template-columns: 1fr; }
+  .filters .field, .filters .btn { grid-column: 1 / -1; }
+  .save { right: 4px; top: 4px; }
+}
