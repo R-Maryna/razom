@@ -1,17 +1,81 @@
+import { supabase } from '@/lib/supabase';
+import { EventsFailure } from './errors';
+import { createSupabaseEventsApi } from './supabaseEventsApi';
 import type { EventSummary } from './types';
 
-/** Контракт каталогу. UI залежить лише від нього, а не від fixtures чи Supabase. */
-export interface EventsApi {
-  /** Майбутні опубліковані зустрічі за часом початку. */
-  listUpcoming(): Promise<EventSummary[]>;
-  getById(id: string): Promise<EventSummary | null>;
+export interface EventInput {
+  title: string;
+  categoryId: string;
+  settlementId: string;
+  description: string;
+  place: string;
+  startsAt: string;
+  capacity: number;
+  accessibilityNote: string;
 }
 
+export type ReportReason = 'spam' | 'fraud' | 'unsafe' | 'other';
+
+export interface Person {
+  id: string;
+  name: string;
+}
+
+/** Контракт подій. UI залежить лише від нього; права та обмеження перевіряє сервер. */
+export interface EventsApi {
+  /** Майбутні опубліковані зустрічі за часом початку. */
+  listUpcoming: () => Promise<EventSummary[]>;
+  listByIds: (ids: string[]) => Promise<EventSummary[]>;
+  getById: (id: string) => Promise<EventSummary | null>;
+
+  join: (id: string) => Promise<void>;
+  leave: (id: string) => Promise<void>;
+  createDraft: (input: EventInput) => Promise<string>;
+  update: (id: string, input: EventInput) => Promise<void>;
+  /** Замінює або (null) прибирає фото. */
+  setCover: (id: string, photo: Blob | null, previousFile: string | null) => Promise<void>;
+  publish: (id: string) => Promise<void>;
+  cancel: (id: string) => Promise<void>;
+  discardDraft: (id: string) => Promise<void>;
+  participants: (id: string) => Promise<Person[]>;
+
+  listBookmarks: () => Promise<string[]>;
+  addBookmark: (id: string) => Promise<void>;
+  removeBookmark: (id: string) => Promise<void>;
+
+  report: (id: string, reason: ReportReason, details: string) => Promise<void>;
+  listBlocked: () => Promise<Person[]>;
+  block: (userId: string) => Promise<void>;
+  unblock: (userId: string) => Promise<void>;
+}
+
+const unavailable = () => Promise.reject(new EventsFailure('UNAVAILABLE'));
+
+/** Без бази все, крім читання, чесно відмовляє. */
+export const readOnly = {
+  join: unavailable,
+  leave: unavailable,
+  createDraft: unavailable,
+  update: unavailable,
+  setCover: unavailable,
+  publish: unavailable,
+  cancel: unavailable,
+  discardDraft: unavailable,
+  participants: unavailable,
+  listBookmarks: unavailable,
+  addBookmark: unavailable,
+  removeBookmark: unavailable,
+  report: unavailable,
+  listBlocked: unavailable,
+  block: unavailable,
+  unblock: unavailable,
+} satisfies Partial<EventsApi>;
+
 /**
- * Fixtures доступні лише в dev/test: у production-збірці Vite вилучає цю гілку разом з імпортом.
- * Реалізацію на Supabase буде додано на етапі роботи з подіями.
+ * Без налаштованого Supabase у dev/test показуємо fixtures; у production-збірці Vite вилучає
+ * цю гілку разом з імпортом.
  */
-async function loadApi(): Promise<EventsApi> {
+async function loadFixtures(): Promise<EventsApi> {
   if (import.meta.env.DEV) {
     const { fixtureEventsApi } = await import('./fixtures/fixtureEventsApi');
     return fixtureEventsApi;
@@ -19,7 +83,11 @@ async function loadApi(): Promise<EventsApi> {
   throw new Error('EVENTS_API_NOT_CONFIGURED');
 }
 
-export const defaultEventsApi: EventsApi = {
-  listUpcoming: async () => (await loadApi()).listUpcoming(),
-  getById: async (id) => (await loadApi()).getById(id),
-};
+export const defaultEventsApi: EventsApi = supabase
+  ? createSupabaseEventsApi(supabase)
+  : {
+      ...readOnly,
+      listUpcoming: async () => (await loadFixtures()).listUpcoming(),
+      listByIds: async (ids) => (await loadFixtures()).listByIds(ids),
+      getById: async (id) => (await loadFixtures()).getById(id),
+    };

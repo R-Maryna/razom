@@ -4,14 +4,12 @@ import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation } from 'react-router';
 import { z } from 'zod';
 import { PageFrame } from '@/components/ui/PageFrame';
-import { defaultCity } from '@/features/events/catalog';
 import { env } from '@/lib/env';
 import { writeReturnTo } from './oauthReturn';
-import { messageFor, type Policy } from './authApi';
-import { CityField, ConsentField, TextField } from './fields';
-import { useFinishAuth, useReturnTo } from './navigation';
+import { messageFor } from './authApi';
+import { TextField } from './fields';
+import { useFinishAuth, useReturnTarget, useReturnTo } from './navigation';
 import { OtpStep } from './OtpStep';
-import { consentSchema, nameSchema } from './schemas';
 import { useAuth } from './session';
 
 const reasons = (returnTo: string) =>
@@ -26,22 +24,23 @@ const tabs = [
   { id: 'login', name: 'Вхід' },
 ] as const;
 
-/** Дані реєстрації тримаємо лише в памʼяті до підтвердження пошти. */
+/** Імʼя, населений пункт і згоду питаємо вже після підтвердження пошти (онбординг). */
 export interface Draft {
   email: string;
-  profile: { name: string; cityId: string; policy: Policy } | null;
+  register: boolean;
 }
 
 export function AuthPage({ mode, dialog }: { mode: 'login' | 'register'; dialog: boolean }) {
   const returnTo = useReturnTo();
   const location = useLocation();
   const finish = useFinishAuth();
+  const target = useReturnTarget();
   const { status } = useAuth();
   const [draft, setDraft] = useState<Draft | null>(null);
   const title = mode === 'register' ? 'Реєстрація' : 'Вхід';
 
   // Уже увійшли (не під час введення коду — тоді перехід робить OtpStep).
-  if (!draft && status === 'member') return <Navigate to={returnTo} replace state={location.state as unknown} />;
+  if (!draft && status === 'member') return <Navigate replace {...target(returnTo)} />;
   if (!draft && status === 'incomplete') {
     return <Navigate to={`/onboarding?returnTo=${encodeURIComponent(returnTo)}`} replace state={location.state as unknown} />;
   }
@@ -75,9 +74,9 @@ export function AuthPage({ mode, dialog }: { mode: 'login' | 'register'; dialog:
   );
 }
 
-const email = z.string().trim().toLowerCase().pipe(z.email('Введіть адресу у форматі імʼя@пошта.ua'));
-const loginSchema = z.object({ email, name: z.string(), city: z.string(), consent: z.boolean() });
-const registerSchema = loginSchema.extend({ name: nameSchema, consent: consentSchema });
+const emailSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email('Введіть адресу у форматі імʼя@пошта.ua')),
+});
 
 function EmailForm({ register: isRegister, onSent }: { register: boolean; onSent: (draft: Draft) => void }) {
   const { api } = useAuth();
@@ -86,18 +85,13 @@ function EmailForm({ register: isRegister, onSent }: { register: boolean; onSent
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<z.infer<typeof loginSchema>>({
-    resolver: zodResolver(isRegister ? registerSchema : loginSchema),
-    defaultValues: { email: '', name: '', city: defaultCity.id, consent: false },
-  });
+  } = useForm<z.infer<typeof emailSchema>>({ resolver: zodResolver(emailSchema), defaultValues: { email: '' } });
 
-  const send = handleSubmit(async (values) => {
+  const send = handleSubmit(async ({ email }) => {
     setFailure('');
     try {
-      // Фіксуємо версії умов, з якими людина погоджується зараз.
-      const profile = isRegister ? { name: values.name, cityId: values.city, policy: await api.loadPolicy() } : null;
-      await api.sendCode(values.email, isRegister);
-      onSent({ email: values.email, profile });
+      await api.sendCode(email, isRegister);
+      onSent({ email, register: isRegister });
     } catch (error) {
       setFailure(messageFor(error));
     }
@@ -105,15 +99,11 @@ function EmailForm({ register: isRegister, onSent }: { register: boolean; onSent
 
   return (
     <form className="auth-form" noValidate onSubmit={(e) => void send(e)}>
-      {isRegister && (
-        <>
-          <TextField label="Ваше імʼя" {...register('name')} error={errors.name?.message} maxLength={40} autoComplete="given-name" placeholder="Наприклад, Олена" />
-          <CityField {...register('city')} />
-        </>
-      )}
       <TextField label="Електронна пошта" {...register('email')} error={errors.email?.message} type="email" autoComplete="email" maxLength={100} />
-      {isRegister && <ConsentField {...register('consent')} error={errors.consent?.message} />}
-      <p className="demo-note">Пароль не потрібен: ми надішлемо одноразовий код на пошту.</p>
+      <p className="demo-note">
+        Пароль не потрібен: ми надішлемо одноразовий код на пошту.
+        {isRegister && ' Імʼя та населений пункт запитаємо після цього.'}
+      </p>
       <button type="submit" className="btn" disabled={isSubmitting}>
         {isSubmitting ? 'Надсилаємо…' : 'Отримати код'}
       </button>

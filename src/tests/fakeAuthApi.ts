@@ -1,18 +1,20 @@
 import { vi } from 'vitest';
 import { AuthFailure, type Account, type AuthApi, type AuthUser } from '@/features/auth/authApi';
 import type { Member } from '@/features/auth/session';
+import { fixtureSettlements } from '@/features/settlements/fixtures';
+import { PILOT } from '@/features/settlements/types';
 
 export const testUser: AuthUser = { id: 'u1', email: 'olia@example.test' };
 export const policy = { terms: 'v1-draft', privacy: 'v1-draft' };
 export const CODE = '123456';
 
 export const account = (patch: Partial<Account> = {}): Account => ({
-  name: null, cityId: null, complete: false, policy, joinedIds: [], organizedIds: [], ...patch,
+  name: null, settlement: null, complete: false, policy, joinedIds: [], organizedIds: [], ...patch,
 });
 
 /** Імітація сервера входу для UI-тестів. Справжній потік перевіряє e2e-auth. */
 export function fakeAuthApi({ member = null, signedIn = Boolean(member), stored = account() }: { member?: Member | null; signedIn?: boolean; stored?: Account } = {}) {
-  let current = member ? account({ ...member, cityId: 'rivne', complete: true }) : stored;
+  let current = member ? account({ ...member, settlement: PILOT, complete: true }) : stored;
   let listener: (user: AuthUser | null) => void = () => {};
   return {
     initialUser: signedIn ? testUser : null,
@@ -31,7 +33,8 @@ export function fakeAuthApi({ member = null, signedIn = Boolean(member), stored 
     loadPolicy: () => Promise.resolve(policy),
     loadAccount: () => Promise.resolve(current),
     saveProfile: vi.fn<AuthApi['saveProfile']>((input) => {
-      current = account({ name: input.name, cityId: input.cityId, complete: true });
+      const settlement = fixtureSettlements.find((s) => s.id === input.settlementId) ?? null;
+      current = account({ name: input.name, settlement, complete: true });
       return Promise.resolve();
     }),
   } satisfies AuthApi;

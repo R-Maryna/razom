@@ -1,4 +1,5 @@
 import type { AuthError, SupabaseClient, User } from '@supabase/supabase-js';
+import { SETTLEMENT_COLUMNS, toSettlement } from '@/features/settlements/api';
 import type { Database } from '@/types/database.generated';
 import { AuthFailure, type AuthApi, type AuthUser } from './authApi';
 
@@ -46,26 +47,27 @@ export function createSupabaseAuthApi(client: SupabaseClient<Database>): AuthApi
     },
     loadPolicy,
     async loadAccount(userId) {
-      const [profile, current, policy] = await Promise.all([
-        client.from('profiles').select('display_name, city_id').eq('id', userId).maybeSingle(),
+      const [profile, current, policy, joined, organized] = await Promise.all([
+        client.from('profiles').select(`display_name, settlement:settlements!profiles_settlement_id_fkey(${SETTLEMENT_COLUMNS})`).eq('id', userId).maybeSingle(),
         client.rpc('has_current_profile'),
         loadPolicy(),
+        client.from('event_participants').select('event_id').eq('user_id', userId),
+        client.from('events').select('id').eq('owner_id', userId),
       ]);
-      if (profile.error || current.error) throw new AuthFailure('unknown');
+      if (profile.error || current.error || joined.error || organized.error) throw new AuthFailure('unknown');
       return {
         name: profile.data?.display_name ?? null,
-        cityId: profile.data?.city_id ?? null,
+        settlement: profile.data ? toSettlement(profile.data.settlement) : null,
         complete: current.data === true,
         policy,
-        // Участь і власні зустрічі читатимуться з БД разом із каталогом (етап 4).
-        joinedIds: [],
-        organizedIds: [],
+        joinedIds: joined.data.map((r) => r.event_id),
+        organizedIds: organized.data.map((r) => r.id),
       };
     },
-    async saveProfile({ name, cityId, policy }) {
+    async saveProfile({ name, settlementId, policy }) {
       const { error } = await client.rpc('complete_profile', {
         p_display_name: name,
-        p_city_id: cityId,
+        p_settlement_id: settlementId,
         p_terms_version: policy.terms,
         p_privacy_version: policy.privacy,
       });

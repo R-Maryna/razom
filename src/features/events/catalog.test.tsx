@@ -48,9 +48,9 @@ describe('фільтри', () => {
     expect(screen.getByLabelText('Коли')).toHaveValue('tomorrow');
   });
 
-  it('пропонує лише активні міста', () => {
-    renderAt('/?city=kyiv');
-    expect(within(screen.getByLabelText('Місто')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Рівне']);
+  it('невідомий код населеного пункту замінюється пілотним містом', async () => {
+    renderAt('/?place=UA99999999999999999');
+    expect(await screen.findByRole('heading', { name: 'Зустрічі · Рівне' })).toBeInTheDocument();
   });
 
   it('довгий список відкривається частинами', async () => {

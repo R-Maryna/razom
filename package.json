@@ -16,6 +16,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:auth": "playwright test -c playwright.auth.config.ts",
+    "db:seed": "node scripts/seed-local.mjs",
+    "db:settlements": "node scripts/import-settlements.mjs",
     "db:env": "node scripts/local-env.mjs",
     "db:start": "supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > /dev/null",
     "db:stop": "supabase stop",

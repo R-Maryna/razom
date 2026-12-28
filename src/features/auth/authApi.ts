@@ -1,3 +1,5 @@
+import type { Settlement } from '@/features/settlements/types';
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -11,7 +13,7 @@ export interface Policy {
 export interface Account {
   /** null, доки профіль не створено. */
   name: string | null;
-  cityId: string | null;
+  settlement: Settlement | null;
   /** Є профіль і згода з чинними версіями. */
   complete: boolean;
   policy: Policy;
@@ -21,7 +23,7 @@ export interface Account {
 
 export interface ProfileInput {
   name: string;
-  cityId: string;
+  settlementId: string;
   /** Версії, з якими людина щойно погодилась. */
   policy: Policy;
 }

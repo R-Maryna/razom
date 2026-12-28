@@ -77,3 +77,14 @@ export function formatStart(startsAt: string, now: Date, style: 'short' | 'long'
   const format = style === 'short' ? shortFormat : longFormat;
   return `${hint}${format.format(date)} · ${timeFormat.format(date)}`;
 }
+
+/** Київські дата й час → UTC. null для часу, якого не існує (перехід на літній). */
+export function kyivToUtc(day: string, time: string): string | null {
+  const wanted = `${day}T${time}`;
+  const guess = new Date(`${wanted}:00Z`);
+  if (Number.isNaN(guess.getTime())) return null;
+  const offset = (instant: Date) => new Date(`${kyivLocal(instant)}:00Z`).getTime() - instant.getTime();
+  const first = new Date(guess.getTime() - offset(guess));
+  const result = new Date(guess.getTime() - offset(first));
+  return kyivLocal(result) === wanted ? result.toISOString() : null;
+}

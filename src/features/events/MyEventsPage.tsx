@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { useMember, type Member } from '@/features/auth/session';
+import { supabase } from '@/lib/supabase';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
 import { EventCard } from './EventCard';
 import { useEventsByIds } from './eventsContext';
@@ -13,7 +14,7 @@ const preview: Member = { name: 'Демо', joinedIds: ['demo-1', 'demo-cancelle
 export function MyEventsPage() {
   const member = useMember();
   const [params] = useSearchParams();
-  const previewing = import.meta.env.DEV && params.has('preview');
+  const previewing = import.meta.env.DEV && !supabase && params.has('preview');
   const viewer = member ?? (previewing ? preview : null);
 
   return (

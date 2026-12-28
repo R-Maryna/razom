@@ -3,6 +3,9 @@ import { createContext, useContext } from 'react';
 export interface Bookmarks {
   ids: string[];
   toggle: (id: string) => void;
+  /** Збережене гостем на пристрої, ще не перенесене в акаунт. */
+  localCount: number;
+  importLocal: () => void;
 }
 
 export const BookmarksContext = createContext<Bookmarks | null>(null);

@@ -62,13 +62,13 @@ describe('перевірка фото', () => {
 
 it('форма створення не приймає минулу дату й зайві місця', () => {
   const result = createEventSchema.safeParse({
-    title: 'Шахи', categoryId: 'games', cityId: 'rivne', date: '2020-01-01', time: '10:00',
+    title: 'Шахи', categoryId: 'games', date: '2020-01-01', time: '10:00',
     place: 'Бібліотека', description: 'Граємо в шахи разом.', accessibilityNote: '', capacity: '51',
   });
   expect(result.success).toBe(false);
   expect(result.error?.issues.map((i) => i.path[0])).toEqual(expect.arrayContaining(['capacity']));
   const past = createEventSchema.safeParse({
-    title: 'Шахи', categoryId: 'games', cityId: 'rivne', date: '2020-01-01', time: '10:00',
+    title: 'Шахи', categoryId: 'games', date: '2020-01-01', time: '10:00',
     place: 'Бібліотека', description: 'Граємо в шахи разом.', accessibilityNote: '', capacity: '8',
   });
   expect(past.error?.issues.map((i) => i.path[0])).toEqual(['date']);

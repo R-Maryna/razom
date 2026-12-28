@@ -42,7 +42,7 @@ export function AuthProvider({ children, api = defaultApi }: { children: ReactNo
           await api.signOut();
           setUser(null);
           // Приватні дані попередньої сесії не лишаються в кеші.
-          queryClient.removeQueries({ queryKey: ['account'] });
+          for (const key of ['account', 'bookmarks', 'blocked', 'events']) queryClient.removeQueries({ queryKey: [key] });
         },
       }}
     >

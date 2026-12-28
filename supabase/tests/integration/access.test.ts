@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  anonClient, cleanup, completeProfile, createEvent, createUser, eventArgs, eventRow, future, ok, sql, type TestUser,
+  anonClient, cleanup, completeProfile, createEvent, createUser, eventArgs, eventRow, future, KYIV, ok, sql, type TestUser,
 } from './helpers';
 
 let a: TestUser, b: TestUser, c: TestUser;
@@ -57,9 +57,9 @@ describe('профіль і згода', () => {
     expect((await completeProfile(user.client, 'Гліб', 'v0-old')).error?.message).toBe('INVALID_POLICY_VERSION');
     expect((await completeProfile(user.client, ' ')).error?.message).toBe('INVALID_NAME');
     const inactive = await user.client.rpc('complete_profile', {
-      p_display_name: 'Гліб', p_city_id: 'kyiv', p_terms_version: 'v1-draft', p_privacy_version: 'v1-draft',
+      p_display_name: 'Гліб', p_settlement_id: 'UA00000000000000000', p_terms_version: 'v1-draft', p_privacy_version: 'v1-draft',
     });
-    expect(inactive.error?.message).toBe('INVALID_CITY');
+    expect(inactive.error?.message).toBe('INVALID_SETTLEMENT');
 
     ok(await completeProfile(user.client, 'Гліб'));
     expect(ok(await user.client.rpc('join_event', { p_event_id: published }))).toBeGreaterThan(1);
@@ -84,7 +84,7 @@ describe('профіль і згода', () => {
 
   it('публічний профіль не містить email чи телефону', async () => {
     const [profile] = ok(await anonClient().from('profiles').select('*').eq('id', a.id))!;
-    expect(Object.keys(profile!).sort()).toEqual(['city_id', 'created_at', 'display_name', 'id']);
+    expect(Object.keys(profile!).sort()).toEqual(['created_at', 'display_name', 'id', 'settlement_id']);
   });
 });
 
@@ -151,7 +151,7 @@ describe('власність зустрічі', () => {
   it('не приймає минулу дату, неактивне місто й зайві місця', async () => {
     const attempt = async (args: Parameters<typeof eventArgs>[0]) => (await a.client.rpc('create_event', eventArgs(args))).error;
     expect((await attempt({ p_starts_at: future(-1) }))?.message).toBe('INVALID_DATE');
-    expect((await attempt({ p_city_id: 'kyiv' }))?.message).toBe('INVALID_CITY');
+    expect((await attempt({ p_settlement_id: KYIV }))?.message).toBe('INVALID_SETTLEMENT');
     expect((await attempt({ p_capacity: 51 }))?.code).toBe('23514');
     expect((await attempt({ p_title: 'аб' }))?.code).toBe('23514');
   });

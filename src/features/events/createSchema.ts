@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { kyivLocal } from '@/lib/dates';
-import { activeCities, categories } from './catalog';
+import { kyivLocal, kyivToUtc } from '@/lib/dates';
+import { categories } from './catalog';
 
 const text = (min: number, max: number, message: string) => z.string().trim().min(min, message).max(max, message);
 const oneOf = (ids: string[], message: string) => z.string().refine((v) => ids.includes(v), message);
@@ -10,7 +10,6 @@ export const createEventSchema = z
   .object({
     title: text(3, 100, 'Назва: від 3 до 100 знаків'),
     categoryId: oneOf(categories.map((c) => c.id), 'Оберіть категорію'),
-    cityId: oneOf(activeCities.map((c) => c.id), 'Оберіть місто'),
     date: z.string().min(1, 'Вкажіть дату'),
     time: z.string().min(1, 'Вкажіть час'),
     place: text(2, 160, 'Місце: від 2 до 160 знаків'),
@@ -23,6 +22,10 @@ export const createEventSchema = z
   .refine((v) => !v.date || !v.time || `${v.date}T${v.time}` > kyivLocal(new Date()), {
     path: ['date'],
     message: 'Дата й час мають бути в майбутньому (за Києвом)',
+  })
+  .refine((v) => !v.date || !v.time || kyivToUtc(v.date, v.time) !== null, {
+    path: ['time'],
+    message: 'Такого часу в цей день немає: годинники переводять уперед',
   });
 
 export type CreateEventValues = z.infer<typeof createEventSchema>;

@@ -1,0 +1,34 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+
+export const MAIL = 'http://127.0.0.1:54324/api/v1';
+
+/** Читає код із локального Mailpit; справжні листи не надсилаються. */
+export async function codeFor(request: APIRequestContext, email: string): Promise<string> {
+  let code = '';
+  await expect
+    .poll(async () => {
+      const search: unknown = await (await request.get(`${MAIL}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
+      const id = (search as { messages: { ID: string }[] }).messages[0]?.ID;
+      if (!id) return '';
+      const message = (await (await request.get(`${MAIL}/message/${id}`)).json()) as { Text: string; Subject: string };
+      expect(message.Subject).toBe('Код підтвердження — Разом');
+      return (code = message.Text.match(/\b\d{6}\b/)?.[0] ?? '');
+    })
+    .toMatch(/^\d{6}$/);
+  return code;
+}
+
+export async function register(page: Page, name: string, email: string, returnTo = '/') {
+  await page.goto(`/register?returnTo=${encodeURIComponent(returnTo)}`);
+  await page.getByLabel('Електронна пошта').fill(email);
+  await page.getByRole('button', { name: 'Отримати код' }).click();
+  await page.getByLabel('Код із листа (6 цифр)').fill(await codeFor(page.request, email));
+  await page.getByRole('button', { name: 'Підтвердити', exact: true }).click();
+  // Профіль: імʼя, населений пункт зі списку з підтвердженням і згода.
+  await page.getByLabel('Ваше імʼя').fill(name);
+  await page.getByRole('option', { name: /Рівне.*Рівненська/ }).click();
+  await page.getByRole('button', { name: 'Підтвердити', exact: true }).click();
+  await page.getByLabel(/Приймаю умови/).check();
+  await page.getByRole('button', { name: 'Зберегти й продовжити' }).click();
+  await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible();
+}

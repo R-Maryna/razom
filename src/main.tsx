@@ -1,6 +1,7 @@
 import '@/lib/env';
 import '@/styles/global.css';
 import '@/styles/components.css';
+import '@/styles/settlements.css';
 import '@/styles/responsive.css';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';

@@ -1,18 +1,28 @@
 import { Link } from 'react-router';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
 import { useBookmarks } from '@/features/bookmarks/bookmarks';
+import { useMember } from '@/features/auth/session';
 import { EventCard } from './EventCard';
 import { useEventsByIds } from './eventsContext';
 
 export function SavedPage() {
-  const { ids } = useBookmarks();
+  const { ids, localCount, importLocal } = useBookmarks();
+  const member = useMember();
   const events = useEventsByIds(ids);
 
   return (
     <>
       <title>Збережені зустрічі — Разом</title>
       <h1>Збережені зустрічі</h1>
-      <p className="muted">Збережені зустрічі поки зберігаються лише на цьому пристрої.</p>
+      {!member && <p className="muted">Без входу збережені зустрічі лишаються тільки на цьому пристрої.</p>}
+      {localCount > 0 && (
+        <p className="notice">
+          На цьому пристрої є збережені зустрічі ({localCount}).{' '}
+          <button type="button" className="btn" onClick={importLocal}>
+            Додати в мій акаунт
+          </button>
+        </p>
+      )}
       {events.isPending ? (
         <LoadingCards />
       ) : events.isError ? (

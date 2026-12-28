@@ -1,13 +1,17 @@
 import { useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import heroImage from '@/assets/hero.webp';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
 import { whenOptions, type When } from '@/lib/dates';
+import { useSettlementsApi } from '@/features/settlements/api';
+import { SettlementAutocomplete } from '@/features/settlements/SettlementAutocomplete';
+import { PILOT, type Settlement } from '@/features/settlements/types';
 import { plural } from '@/lib/plural';
-import { activeCities, categories, cityName, findCategory } from './catalog';
+import { categories, findCategory } from './catalog';
 import { CreateEventLink } from './CreateEventLink';
 import { EventCard } from './EventCard';
-import { useUpcomingEvents } from './eventsContext';
+import { useBlocked, useUpcomingEvents } from './eventsContext';
 import { defaultFilters, filterEvents, readFilters, writeFilters, type Filters } from './filters';
 
 export const PAGE_SIZE = 12;
@@ -18,6 +22,8 @@ export function CatalogPage() {
   const events = useUpcomingEvents();
   const update = (patch: Partial<Filters>) =>
     setParams(writeFilters({ ...filters, ...patch }), { preventScrollReset: true });
+  const settlement = useSelectedSettlement(filters.place);
+  const select = (next: Settlement) => update({ place: next.id });
 
   return (
     <div className="side-layout">
@@ -36,16 +42,14 @@ export function CatalogPage() {
       <div>
         <section className="hero">
           <div className="hero-copy">
-            <span className="city-tag">
-              <span aria-hidden="true">⌖</span> {cityName(filters.city)}
-            </span>
+            <SettlementAutocomplete variant="dialog" trigger="badge" context="catalog" value={settlement} onChange={select} />
             <h1>Життя цікавіше разом.</h1>
             <p>Знайди компанію для того, що любиш. У твоєму місті.</p>
             <CreateEventLink className="btn yellow" />
           </div>
           <img className="hero-photo" src={heroImage} alt="Люди різного віку спілкуються за кавою" />
         </section>
-        <SearchForm filters={filters} onChange={update} />
+        <SearchForm filters={filters} settlement={settlement} onChange={update} />
         <Categories
           className="category-grid mobile-cats"
           selected={filters.category}
@@ -53,12 +57,22 @@ export function CatalogPage() {
         />
         <Results
           filters={filters}
+          settlement={settlement}
           events={events}
-          onReset={() => update({ ...defaultFilters, city: filters.city })}
+          onReset={() => update({ ...defaultFilters, place: filters.place })}
+          onPilot={() => update({ place: PILOT.id })}
         />
       </div>
     </div>
   );
+}
+
+/** Типове місто відоме одразу; інше читаємо з довідника. Невідомий код замінюємо типовим. */
+function useSelectedSettlement(id: string): Settlement | null {
+  const api = useSettlementsApi();
+  const chosen = useQuery({ queryKey: ['settlements', 'byId', id], queryFn: () => api.byId(id), enabled: id !== PILOT.id });
+  if (id === PILOT.id) return PILOT;
+  return chosen.isPending ? null : (chosen.data ?? PILOT);
 }
 
 function Categories({ className, selected, onSelect }: { className: string; selected: string; onSelect: (id: string) => void }) {
@@ -82,7 +96,11 @@ function Categories({ className, selected, onSelect }: { className: string; sele
   );
 }
 
-function SearchForm({ filters, onChange }: { filters: Filters; onChange: (patch: Partial<Filters>) => void }) {
+function SearchForm({ filters, settlement, onChange }: {
+  filters: Filters;
+  settlement: Settlement | null;
+  onChange: (patch: Partial<Filters>) => void;
+}) {
   const [q, setQ] = useState(filters.q);
   const [applied, setApplied] = useState(filters.q);
   // Поле оновлюється, коли запит змінюється ззовні («Скинути», «Назад»), без втрати фокуса.
@@ -103,16 +121,12 @@ function SearchForm({ filters, onChange }: { filters: Filters; onChange: (patch:
           Що шукаєте?
           <input type="search" value={q} maxLength={100} placeholder="Наприклад, шахи" onChange={(e) => setQ(e.target.value)} />
         </label>
-        <label className="field">
-          Місто
-          <select value={filters.city} onChange={(e) => onChange({ q: q.trim(), city: e.target.value })}>
-            {activeCities.map((city) => (
-              <option key={city.id} value={city.id}>
-                {city.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SettlementAutocomplete
+          variant="dialog"
+          context="catalog"
+          value={settlement}
+          onChange={(next) => onChange({ q: q.trim(), place: next.id })}
+        />
         <label className="field">
           Коли
           <select value={filters.when} onChange={(e) => onChange({ q: q.trim(), when: e.target.value as When })}>
@@ -145,18 +159,25 @@ function SearchForm({ filters, onChange }: { filters: Filters; onChange: (patch:
 
 function Results({
   filters,
+  settlement,
   events,
   onReset,
+  onPilot,
 }: {
   filters: Filters;
+  settlement: Settlement | null;
   events: ReturnType<typeof useUpcomingEvents>;
   onReset: () => void;
+  onPilot: () => void;
 }) {
   // «Показати ще» діє лише для поточного набору фільтрів.
   const key = writeFilters(filters).toString();
   const [page, setPage] = useState({ key, limit: PAGE_SIZE });
   const limit = page.key === key ? page.limit : PAGE_SIZE;
-  const found = events.data ? filterEvents(events.data, filters, new Date()) : [];
+  const blocked = useBlocked();
+  const hidden = new Set(blocked.data?.map((p) => p.id));
+  // Особистий фільтр: самі зустрічі лишаються публічними, а запис на них забороняє сервер.
+  const found = events.data ? filterEvents(events.data, filters, new Date()).filter((e) => !hidden.has(e.ownerId)) : [];
   const active = Boolean(filters.q || filters.category || filters.when !== 'all');
   const summary = [
     findCategory(filters.category)?.name,
@@ -170,7 +191,7 @@ function Results({
     <section aria-labelledby="results">
       <div className="results-head">
         <div>
-          <h2 id="results">Зустрічі · {cityName(filters.city)}</h2>
+          <h2 id="results">Зустрічі · {settlement?.name ?? '…'}</h2>
           {active && <p className="filters-summary">{summary}</p>}
         </div>
         <div className="result-end">
@@ -184,7 +205,13 @@ function Results({
           )}
         </div>
       </div>
-      {events.isPending ? (
+      {settlement && !settlement.is_launched ? (
+        <EmptyState title="«Разом» ще не запущено тут" text={`Поки що зустрічі є тільки в населеному пункті ${PILOT.name}.`}>
+          <button type="button" className="btn" onClick={onPilot}>
+            Показати зустрічі: {PILOT.name}
+          </button>
+        </EmptyState>
+      ) : events.isPending || !settlement ? (
         <LoadingCards />
       ) : events.isError ? (
         <ErrorBanner onRetry={() => void events.refetch()} />

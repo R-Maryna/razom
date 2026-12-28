@@ -5,6 +5,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../../../src/types/database.generated';
 
 export type Client = SupabaseClient<Database>;
+/** Коди КАТОТТГ, які створює міграція settlements. */
+export const RIVNE = 'UA56060470010041018';
+export const KYIV = 'UA80000000000093317';
 
 /** Ключі беремо з запущеного локального стека лише в пам'ять: без файлів і логів. */
 function localEnv() {
@@ -63,7 +66,7 @@ export async function createUser({ profile = true, name = 'Тест' } = {}): Pr
 }
 
 export const completeProfile = (client: Client, name = 'Тест', version = 'v1-draft') =>
-  client.rpc('complete_profile', { p_display_name: name, p_city_id: 'rivne', p_terms_version: version, p_privacy_version: version });
+  client.rpc('complete_profile', { p_display_name: name, p_settlement_id: RIVNE, p_terms_version: version, p_privacy_version: version });
 
 /** Прибирає тільки те, що створили тести: файли, потім акаунти (решта видаляється каскадом). */
 export async function cleanup() {
@@ -89,7 +92,7 @@ export function ok<T>(result: { data: T; error: { message: string } | null }): T
 export const future = (days = 7) => new Date(Date.now() + days * 86_400_000).toISOString();
 
 export const eventArgs = (overrides: Partial<Database['public']['Functions']['create_event']['Args']> = {}) => ({
-  p_city_id: 'rivne',
+  p_settlement_id: RIVNE,
   p_category_id: 'games',
   p_title: 'Тестова зустріч',
   p_description: 'Опис тестової зустрічі.',

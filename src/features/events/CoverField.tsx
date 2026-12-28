@@ -2,15 +2,30 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { CoverError, processCover } from '@/lib/image';
 import { EventCover } from './EventCover';
 
-export function CoverField({ categoryId, process = processCover }: { categoryId: string; process?: typeof processCover }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+/** undefined — фото не змінювали; null — прибрали; Blob — нове. */
+export type PhotoChange = Blob | null | undefined;
+
+export function CoverField({ categoryId, initialUrl = null, onChange, onBusy, process = processCover }: {
+  categoryId: string;
+  initialUrl?: string | null;
+  onChange?: (photo: PhotoChange) => void;
+  onBusy?: (busy: boolean) => void;
+  process?: typeof processCover;
+}) {
+  const [preview, setPreview] = useState<string | null>(null);
+  const [removed, setRemoved] = useState(false);
+  const [busy, setBusyState] = useState(false);
   const [error, setError] = useState('');
   const revision = useRef(0);
   const input = useRef<HTMLInputElement>(null);
+  const url = preview ?? (removed ? null : initialUrl);
+  const setBusy = (value: boolean) => {
+    setBusyState(value);
+    onBusy?.(value);
+  };
 
   // Звільняємо object URL після заміни, видалення чи закриття форми.
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
 
   const choose = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -21,7 +36,10 @@ export function CoverField({ categoryId, process = processCover }: { categoryId:
     setError('');
     try {
       const blob = await process(file);
-      if (current === revision.current) setUrl(URL.createObjectURL(blob));
+      if (current !== revision.current) return;
+      setPreview(URL.createObjectURL(blob));
+      setRemoved(false);
+      onChange?.(blob);
     } catch (e) {
       if (current === revision.current) setError(e instanceof CoverError ? e.message : 'Не вдалося обробити фото.');
     } finally {
@@ -31,9 +49,11 @@ export function CoverField({ categoryId, process = processCover }: { categoryId:
 
   const remove = () => {
     revision.current++;
-    setUrl(null);
+    setPreview(null);
+    setRemoved(true);
     setBusy(false);
     setError('');
+    onChange?.(initialUrl ? null : undefined);
     input.current?.focus();
   };
 

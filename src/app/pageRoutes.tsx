@@ -3,6 +3,7 @@ import { AuthPage } from '@/features/auth/AuthPage';
 import { CallbackPage } from '@/features/auth/CallbackPage';
 import { CatalogPage } from '@/features/events/CatalogPage';
 import { CreateEventPage } from '@/features/events/CreateEventPage';
+import { EditEventPage } from '@/features/events/EditEventPage';
 import { EventDetails } from '@/features/events/EventDetails';
 import { MyEventsPage } from '@/features/events/MyEventsPage';
 import { SavedPage } from '@/features/events/SavedPage';
@@ -15,6 +16,7 @@ import { placeholders } from './placeholders';
 const framed = (dialog: boolean): RouteObject[] => [
   { path: '/events/new', element: <CreateEventPage dialog={dialog} /> },
   { path: '/events/:id', element: <EventDetails dialog={dialog} /> },
+  { path: '/events/:id/edit', element: <EditEventPage dialog={dialog} /> },
   { path: '/login', element: <AuthPage mode="login" dialog={dialog} /> },
   { path: '/register', element: <AuthPage mode="register" dialog={dialog} /> },
   { path: '/onboarding', element: <OnboardingPage dialog={dialog} /> },

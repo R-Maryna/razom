@@ -2,12 +2,15 @@ import { Link, useParams } from 'react-router';
 import { PageFrame } from '@/components/ui/PageFrame';
 import { ErrorBanner } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
+import { useMember } from '@/features/auth/session';
 import { useBookmarks } from '@/features/bookmarks/bookmarks';
 import { formatStart } from '@/lib/dates';
-import { cityName, findCategory } from './catalog';
+import { findCategory } from './catalog';
 import { EventCover } from './EventCover';
 import { useEvent } from './eventsContext';
 import { JoinButton } from './JoinButton';
+import { ManageEvent } from './ManageEvent';
+import { SafetyActions } from './SafetyActions';
 
 export function EventDetails({ dialog }: { dialog: boolean }) {
   const { id = '' } = useParams();
@@ -15,6 +18,7 @@ export function EventDetails({ dialog }: { dialog: boolean }) {
   const { ids, toggle } = useBookmarks();
   const toast = useToast();
   const event = query.data;
+  const member = useMember();
 
   if (!event) {
     return (
@@ -48,19 +52,21 @@ export function EventDetails({ dialog }: { dialog: boolean }) {
     }
   };
   const saved = ids.includes(event.id);
+  const isOwner = Boolean(member?.organizedIds.includes(event.id));
+  const isPublic = event.status === 'published' || event.status === 'cancelled';
 
   return (
     <PageFrame title={event.title} dialog={dialog}>
       <EventCover src={event.coverPath} categoryId={event.categoryId} className="detail-img" />
-      {event.status === 'cancelled' && (
-        <p className="notice">Організатор скасував цю зустріч.</p>
-      )}
+      {event.status === 'cancelled' && <p className="notice">Організатор скасував цю зустріч.</p>}
+      {event.status === 'draft' && <p className="notice">Чернетка: її бачите лише ви.</p>}
+      {event.status === 'hidden' && <p className="notice">Зустріч приховано модератором.</p>}
       <p>
         <strong>{formatStart(event.startsAt, new Date(), 'long')}</strong>
       </p>
       <p>
         <span aria-hidden="true">⌖ </span>
-        {event.place}, {cityName(event.cityId)}
+        {event.place}, {event.settlement.name}
       </p>
       <p>{event.description}</p>
       {event.accessibilityNote && <p>Доступність: {event.accessibilityNote}</p>}
@@ -81,10 +87,14 @@ export function EventDetails({ dialog }: { dialog: boolean }) {
         <button type="button" className="btn outline" aria-pressed={saved} onClick={() => toggle(event.id)}>
           {saved ? '♥ Збережено' : '♡ Зберегти'}
         </button>
-        <button type="button" className="btn secondary" onClick={() => void share()}>
-          Поділитися
-        </button>
+        {isPublic && (
+          <button type="button" className="btn secondary" onClick={() => void share()}>
+            Поділитися
+          </button>
+        )}
       </div>
+      {isOwner && <ManageEvent event={event} />}
+      {member && !isOwner && isPublic && <SafetyActions event={event} />}
       {import.meta.env.DEV && <p className="demo-note">Демонстраційна подія.</p>}
     </PageFrame>
   );

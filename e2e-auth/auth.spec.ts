@@ -1,24 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { cleanup, createEvent, createUser, sql } from '../supabase/tests/integration/helpers';
+import { codeFor, MAIL } from './helpers';
 
-const MAIL = 'http://127.0.0.1:54324/api/v1';
-
-/** Читає код із локального Mailpit; справжні листи не надсилаються. */
-async function codeFor(request: APIRequestContext, email: string): Promise<string> {
-  let code = '';
-  await expect
-    .poll(async () => {
-      const search: unknown = await (await request.get(`${MAIL}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-      const id = (search as { messages: { ID: string; Subject: string }[] }).messages[0]?.ID;
-      if (!id) return '';
-      const message = (await (await request.get(`${MAIL}/message/${id}`)).json()) as { Text: string; Subject: string };
-      expect(message.Subject).toBe('Код підтвердження — Разом');
-      return (code = message.Text.match(/\b\d{6}\b/)?.[0] ?? '');
-    })
-    .toMatch(/^\d{6}$/);
-  return code;
-}
+let eventId: string;
+test.beforeAll(async () => {
+  eventId = await createEvent(await createUser({ name: 'Організатор' }), { p_title: 'Зустріч для перевірки входу' });
+});
+const registered: string[] = [];
+test.afterAll(async () => {
+  for (const email of registered) sql(`delete from auth.users where email='${email}'`);
+  await cleanup();
+});
 
 async function accessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -27,13 +21,12 @@ async function accessible(page: Page) {
 
 test('реєстрація з клавіатури, повернення до зустрічі, сесія, вихід і повторний вхід', async ({ page, request }) => {
   const email = `e2e-${randomUUID()}@example.test`;
+  registered.push(email);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/register?returnTo=%2Fevents%2Fdemo-1');
-  await page.getByLabel('Ваше імʼя').fill('Олена');
+  await page.goto(`/register?returnTo=%2Fevents%2F${eventId}`);
   await page.getByLabel('Електронна пошта').fill(email);
-  await page.getByLabel(/Приймаю умови/).press('Space');
   await page.getByRole('button', { name: 'Отримати код' }).press('Enter');
 
   const input = page.getByLabel('Код із листа (6 цифр)');
@@ -46,7 +39,20 @@ test('реєстрація з клавіатури, повернення до з
   await input.fill(code);
   await page.keyboard.press('Enter');
 
-  await expect(page).toHaveURL('/events/demo-1');
+  // Профіль лише з клавіатури: пошук у довіднику, стрілка, Enter, Tab до підтвердження.
+  await page.getByLabel('Ваше імʼя').fill('Олена');
+  const search = page.getByRole('combobox', { name: 'Населений пункт' });
+  await search.fill('Рівне');
+  await expect(page.getByRole('option').first()).toContainText('Рівненська область');
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await accessible(page);
+  await page.getByRole('button', { name: 'Підтвердити', exact: true }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Змінити' })).toBeFocused();
+  await page.getByLabel(/Приймаю умови/).press('Space');
+  await page.getByRole('button', { name: 'Зберегти й продовжити' }).press('Enter');
+
+  await expect(page).toHaveURL(`/events/${eventId}`);
   await expect(page.getByRole('button', { name: 'Підтвердити участь' })).toBeVisible();
 
   await page.reload();

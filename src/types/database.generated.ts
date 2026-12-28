@@ -103,20 +103,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"cities": {
-                  Row: {
-                    "active": boolean,"id": string,"name": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "active"?: boolean,"id": string,"name": string
-                  }
-                  Update: {
-                    "active"?: boolean,"id"?: string,"name"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"event_participants": {
                   Row: {
                     "event_id": string,"joined_at": string,"user_id": string
@@ -145,14 +131,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "accessibility_note": string | null,"capacity": number,"category_id": string,"city_id": string,"cover_path": string | null,"created_at": string,"description": string,"id": string,"owner_id": string,"participant_count": number,"place": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string
+                    "accessibility_note": string | null,"capacity": number,"category_id": string,"cover_path": string | null,"created_at": string,"description": string,"id": string,"owner_id": string,"participant_count": number,"place": string,"settlement_id": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accessibility_note"?: string | null,"capacity": number,"category_id": string,"city_id": string,"cover_path"?: string | null,"created_at"?: string,"description": string,"id"?: string,"owner_id": string,"participant_count"?: number,"place": string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string
+                    "accessibility_note"?: string | null,"capacity": number,"category_id": string,"cover_path"?: string | null,"created_at"?: string,"description": string,"id"?: string,"owner_id": string,"participant_count"?: number,"place": string,"settlement_id": string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "accessibility_note"?: string | null,"capacity"?: number,"category_id"?: string,"city_id"?: string,"cover_path"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"owner_id"?: string,"participant_count"?: number,"place"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string
+                    "accessibility_note"?: string | null,"capacity"?: number,"category_id"?: string,"cover_path"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"owner_id"?: string,"participant_count"?: number,"place"?: string,"settlement_id"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -162,16 +148,16 @@ isOneToOne: false
       referencedRelation: "categories"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "events_city_id_fkey"
-      columns: ["city_id"]
-isOneToOne: false
-      referencedRelation: "cities"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "events_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_settlement_id_fkey"
+      columns: ["settlement_id"]
+isOneToOne: false
+      referencedRelation: "settlements"
       referencedColumns: ["id"]
     }
                   ]
@@ -191,21 +177,21 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "city_id": string,"created_at": string,"display_name": string,"id": string
+                    "created_at": string,"display_name": string,"id": string,"settlement_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "city_id": string,"created_at"?: string,"display_name": string,"id": string
+                    "created_at"?: string,"display_name": string,"id": string,"settlement_id": string
                   }
                   Update: {
-                    "city_id"?: string,"created_at"?: string,"display_name"?: string,"id"?: string
+                    "created_at"?: string,"display_name"?: string,"id"?: string,"settlement_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "profiles_city_id_fkey"
-      columns: ["city_id"]
+      foreignKeyName: "profiles_settlement_id_fkey"
+      columns: ["settlement_id"]
 isOneToOne: false
-      referencedRelation: "cities"
+      referencedRelation: "settlements"
       referencedColumns: ["id"]
     }
                   ]
@@ -235,6 +221,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"settlements": {
+                  Row: {
+                    "community_name": string | null,"district_name": string | null,"id": string,"is_active": boolean,"is_launched": boolean,"name": string,"popular_rank": number | null,"region_name": string | null,"search_name": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_name"?: string | null,"district_name"?: string | null,"id": string,"is_active"?: boolean,"is_launched"?: boolean,"name": string,"popular_rank"?: number | null,"region_name"?: string | null,"search_name"?: never,"type": string
+                  }
+                  Update: {
+                    "community_name"?: string | null,"district_name"?: string | null,"id"?: string,"is_active"?: boolean,"is_launched"?: boolean,"name"?: string,"popular_rank"?: number | null,"region_name"?: string | null,"search_name"?: never,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -245,10 +245,10 @@ isOneToOne: false
 { Args: { "p_event_id": string }; Returns: undefined
                            },
 "complete_profile":
-{ Args: { "p_city_id": string,"p_display_name": string,"p_privacy_version": string,"p_terms_version": string }; Returns: undefined
+{ Args: { "p_display_name": string,"p_privacy_version": string,"p_settlement_id": string,"p_terms_version": string }; Returns: undefined
                            },
 "create_event":
-{ Args: { "p_accessibility_note"?: string,"p_capacity": number,"p_category_id": string,"p_city_id": string,"p_description": string,"p_place": string,"p_starts_at": string,"p_title": string }; Returns: string
+{ Args: { "p_accessibility_note"?: string,"p_capacity": number,"p_category_id": string,"p_description": string,"p_place": string,"p_settlement_id": string,"p_starts_at": string,"p_title": string }; Returns: string
                            },
 "discard_draft":
 { Args: { "p_event_id": string }; Returns: undefined
@@ -262,17 +262,39 @@ isOneToOne: false
 "leave_event":
 { Args: { "p_event_id": string }; Returns: number
                            },
+"normalize_settlement_text":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "publish_event":
 { Args: { "p_event_id": string }; Returns: undefined
                            },
 "report_event":
 { Args: { "p_details"?: string,"p_event_id": string,"p_reason": Database["public"]['Enums']["report_reason"] }; Returns: string
                            },
+"search_settlements":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: {
+              "community_name": string | null,
+"district_name": string | null,
+"id": string,
+"is_active": boolean,
+"is_launched": boolean,
+"name": string,
+"popular_rank": number | null,
+"region_name": string | null,
+"search_name": string,
+"type": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "settlements"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "set_event_cover":
 { Args: { "p_event_id": string,"p_path": string }; Returns: undefined
                            },
 "update_event":
-{ Args: { "p_accessibility_note"?: string,"p_capacity": number,"p_category_id": string,"p_city_id": string,"p_description": string,"p_event_id": string,"p_place": string,"p_starts_at": string,"p_title": string }; Returns: undefined
+{ Args: { "p_accessibility_note"?: string,"p_capacity": number,"p_category_id": string,"p_description": string,"p_event_id": string,"p_place": string,"p_settlement_id": string,"p_starts_at": string,"p_title": string }; Returns: undefined
                            }
           }
           Enums: {

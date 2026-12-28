@@ -1,6 +1,5 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import type { InputHTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router';
-import { activeCities } from '@/features/events/catalog';
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
@@ -24,21 +23,6 @@ export function TextField({ label, error, ...input }: { label: string; error?: s
       </label>
       <FieldError id={`auth-${input.name}-error`} message={error} />
     </>
-  );
-}
-
-export function CityField(select: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <label>
-      Місто
-      <select {...select}>
-        {activeCities.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 

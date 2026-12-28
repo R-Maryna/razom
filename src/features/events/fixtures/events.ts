@@ -1,4 +1,5 @@
-import { addDays, kyivDay, kyivLocal } from '@/lib/dates';
+import { PILOT } from '@/features/settlements/types';
+import { addDays, kyivDay, kyivToUtc } from '@/lib/dates';
 import type { EventSummary } from '../types';
 import books from './covers/books.webp';
 import cards from './covers/cards.webp';
@@ -8,14 +9,9 @@ import pottery from './covers/pottery.webp';
 import run from './covers/run.webp';
 
 /** ДЕМОДАНІ з погодженого макета, лише для dev/test. Події та люди вигадані. */
-export function kyivAt(days: number, time: string): string {
-  const wanted = `${addDays(kyivDay(new Date()), days)}T${time}`;
-  const guess = new Date(`${wanted}:00Z`);
-  const offset = new Date(`${kyivLocal(guess)}:00Z`).getTime() - guess.getTime();
-  return new Date(guess.getTime() - offset).toISOString();
-}
+export const kyivAt = (days: number, time: string) => kyivToUtc(addDays(kyivDay(new Date()), days), time)!;
 
-const demo = { cityId: 'rivne', status: 'published', accessibilityNote: null } as const;
+const demo = { settlement: PILOT, status: 'published', accessibilityNote: null, ownerId: 'demo-owner', coverFile: null } as const;
 
 export const demoEvents: EventSummary[] = [
   { ...demo, id: 'demo-2', coverPath: run, title: 'Ранкова пробіжка в Гідропарку', categoryId: 'sport', place: 'Гідропарк', startsAt: kyivAt(1, '09:00'), description: 'Легкі 7 км у дружній компанії. Вітаємо бігунів будь-якого рівня.', participantCount: 6, capacity: 14, organizerName: 'Андрій' },

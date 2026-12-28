@@ -1,5 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/features/auth/session';
+import { useAction, useEventsApi } from '@/features/events/eventsContext';
 import { readStored, writeStored } from '@/lib/storage';
 import { BookmarksContext } from './bookmarks';
 
@@ -10,18 +13,47 @@ const load = (): string[] => {
   return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
 };
 
-/** Гостьові збережені живуть на пристрої; перенесення в акаунт — після підключення входу. */
+/** Гість зберігає на пристрої, учасник — у БД. Перенесення лише за явною кнопкою. */
 export function BookmarksProvider({ children }: { children: ReactNode }) {
-  const [ids, setIds] = useState(load);
+  const api = useEventsApi();
+  const { status, user } = useAuth();
+  const member = status === 'member';
+  const [local, setLocal] = useState(load);
   const toast = useToast();
+  const { run } = useAction();
+  const remote = useQuery({ queryKey: ['bookmarks', user?.id], queryFn: () => api.listBookmarks(), enabled: member });
+  const ids = member ? (remote.data ?? []) : local;
+
+  const storeLocal = (next: string[]) => {
+    setLocal(next);
+    writeStored(KEY, next);
+  };
 
   const toggle = (id: string) => {
     const removing = ids.includes(id);
-    const next = removing ? ids.filter((x) => x !== id) : [...ids, id];
-    setIds(next);
-    writeStored(KEY, next);
+    if (member) {
+      void run(
+        () => (removing ? api.removeBookmark(id) : api.addBookmark(id)),
+        removing ? 'Видалено зі збережених' : 'Збережено',
+      );
+      return;
+    }
+    storeLocal(removing ? local.filter((x) => x !== id) : [...local, id]);
     toast(removing ? 'Видалено зі збережених' : 'Збережено на цьому пристрої');
   };
 
-  return <BookmarksContext.Provider value={{ ids, toggle }}>{children}</BookmarksContext.Provider>;
+  const importLocal = () =>
+    void run(async () => {
+      // Недоступні вже зустрічі сервер відхилить; решту переносимо.
+      const results = await Promise.allSettled(local.map((id) => api.addBookmark(id)));
+      storeLocal([]);
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      toast(failed ? `Перенесено. Недоступних зустрічей: ${failed}` : 'Збережені перенесено в акаунт');
+    });
+
+  return (
+    <BookmarksContext.Provider value={{ ids, toggle, localCount: member ? local.length : 0, importLocal }}>
+      {children}
+    </BookmarksContext.Provider>
+  );
 }

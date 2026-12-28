@@ -1,23 +1,25 @@
 import { matchesWhen, whenOptions, type When } from '@/lib/dates';
-import { activeCities, defaultCity, findCategory } from './catalog';
+import { isSettlementId, PILOT } from '@/features/settlements/types';
+import { findCategory } from './catalog';
 import type { EventSummary } from './types';
 
 export interface Filters {
   q: string;
-  city: string;
+  /** Код населеного пункту. */
+  place: string;
   category: string;
   when: When;
 }
 
-export const defaultFilters: Filters = { q: '', city: defaultCity.id, category: '', when: 'all' };
+export const defaultFilters: Filters = { q: '', place: PILOT.id, category: '', when: 'all' };
 
 /** Невідомі значення з адресного рядка замінюються типовими. */
 export function readFilters(params: URLSearchParams): Filters {
-  const city = params.get('city');
+  const place = params.get('place') ?? '';
   const category = params.get('cat') ?? '';
   return {
     q: (params.get('q') ?? '').trim().slice(0, 100),
-    city: activeCities.find((c) => c.id === city)?.id ?? defaultCity.id,
+    place: isSettlementId(place) ? place : PILOT.id,
     category: findCategory(category) ? category : '',
     when: whenOptions.find((o) => o.id === params.get('when'))?.id ?? 'all',
   };
@@ -26,7 +28,7 @@ export function readFilters(params: URLSearchParams): Filters {
 export function writeFilters(filters: Filters): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.q) params.set('q', filters.q);
-  if (filters.city !== defaultCity.id) params.set('city', filters.city);
+  if (filters.place !== PILOT.id) params.set('place', filters.place);
   if (filters.category) params.set('cat', filters.category);
   if (filters.when !== 'all') params.set('when', filters.when);
   return params;
@@ -41,7 +43,7 @@ export function filterEvents(events: EventSummary[], filters: Filters, now: Date
       (e) =>
         e.status === 'published' &&
         new Date(e.startsAt) > now &&
-        e.cityId === filters.city &&
+        e.settlement.id === filters.place &&
         (!filters.category || e.categoryId === filters.category) &&
         (!query || normalize(`${e.title} ${e.description} ${e.place}`).includes(query)) &&
         matchesWhen(e.startsAt, filters.when, now),

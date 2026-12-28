@@ -7,7 +7,7 @@ import { useAuth } from './session';
 export const RESEND_SECONDS = 60;
 
 export function OtpStep({ draft, onBack, onDone }: { draft: Draft; onBack: () => void; onDone: (complete: boolean) => void }) {
-  const { api, saveProfile } = useAuth();
+  const { api } = useAuth();
   const queryClient = useQueryClient();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -34,13 +34,7 @@ export function OtpStep({ draft, onBack, onDone }: { draft: Draft; onBack: () =>
     setNotice('');
     try {
       const user = await api.verifyCode(draft.email, code);
-      let account = await api.loadAccount(user.id);
-      // Наявний профіль не перезаписуємо даними з форми реєстрації.
-      if (!account.complete && !account.name && draft.profile) {
-        // Якщо зберегти не вдалося (наприклад, умови оновились), людина доповнить профіль далі.
-        await saveProfile(draft.profile).catch(() => {});
-        account = await api.loadAccount(user.id);
-      }
+      const account = await api.loadAccount(user.id);
       queryClient.setQueryData(['account', user.id], account);
       onDone(account.complete);
     } catch (e) {
@@ -54,7 +48,7 @@ export function OtpStep({ draft, onBack, onDone }: { draft: Draft; onBack: () =>
     setError('');
     setNotice('');
     try {
-      await api.sendCode(draft.email, Boolean(draft.profile));
+      await api.sendCode(draft.email, draft.register);
       setCode('');
       setNotice('Надіслали новий код.');
       setWait(RESEND_SECONDS);
@@ -67,7 +61,7 @@ export function OtpStep({ draft, onBack, onDone }: { draft: Draft; onBack: () =>
   return (
     <form className="auth-form" noValidate onSubmit={(e) => void submit(e)}>
       <p>
-        {draft.profile ? 'Ми надіслали код на ' : 'Якщо адреса зареєстрована, ми надіслали код на '}
+        {draft.register ? 'Ми надіслали код на ' : 'Якщо адреса зареєстрована, ми надіслали код на '}
         <strong>{draft.email}</strong>. Перевірте також теку «Спам».
       </p>
       <label>

@@ -1,7 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { useBookmarks } from '@/features/bookmarks/bookmarks';
 import { formatStart } from '@/lib/dates';
-import { cityName } from './catalog';
 import { EventCover } from './EventCover';
 import { JoinButton } from './JoinButton';
 import type { EventSummary } from './types';
@@ -25,14 +24,17 @@ export function EventCard({ event, showCity = false }: { event: EventSummary; sh
         </button>
       </div>
       <div className="event-body">
-        <p className="event-date">{formatStart(event.startsAt, new Date())}</p>
+        <p className="event-date">
+          {event.status === 'draft' && 'Чернетка · '}
+          {formatStart(event.startsAt, new Date())}
+        </p>
         <h3 className="event-title">
           <Link {...link}>{event.title}</Link>
         </h3>
         <p className="event-place">
           <span aria-hidden="true">⌖ </span>
           {event.place}
-          {showCity && `, ${cityName(event.cityId)}`}
+          {showCity && `, ${event.settlement.name}`}
         </p>
         <p className="event-desc">{event.description}</p>
         <p className="event-info">

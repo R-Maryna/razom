@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PILOT } from '@/features/settlements/types';
 import { account, CODE, fakeAuthApi, policy } from '@/tests/fakeAuthApi';
 import { renderAt } from '@/tests/render';
 import { RESEND_SECONDS } from './OtpStep';
@@ -16,29 +17,39 @@ const type = (label: string | RegExp, text: string) => userEvent.type(screen.get
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
 async function fillRegister() {
-  await type('Ваше імʼя', 'Олена');
   await type('Електронна пошта', ' Olena@Example.test ');
-  await userEvent.click(screen.getByLabelText(/Приймаю умови/));
   await press('Отримати код');
   return screen.findByLabelText('Код із листа (6 цифр)');
 }
 
+/** Профіль після коду: населений пункт лише зі списку та з явним підтвердженням. */
+async function fillProfile(name: string) {
+  await userEvent.type(await screen.findByLabelText('Ваше імʼя'), name);
+  await userEvent.click(await screen.findByRole('option', { name: /Рівне.*Рівненська/ }));
+  await press('Підтвердити');
+  await userEvent.click(screen.getByLabelText(/Приймаю умови/));
+  await press('Зберегти й продовжити');
+}
+
 describe('реєстрація', () => {
-  it('згода не відмічена й обовʼязкова, лист без неї не надсилається', async () => {
-    const auth = fakeAuthApi();
-    renderAt('/register', { auth });
-    expect(screen.getByLabelText(/Приймаю умови/)).not.toBeChecked();
-    await press('Отримати код');
+  it('без згоди та підтвердженого населеного пункту профіль не зберігається', async () => {
+    const auth = fakeAuthApi({ signedIn: true });
+    renderAt('/onboarding', { auth });
+    expect(await screen.findByLabelText(/Приймаю умови/)).not.toBeChecked();
+    // Довільний текст без вибору зі списку нічого не підтверджує.
+    await userEvent.type(screen.getByRole('combobox', { name: 'Населений пункт' }), 'Рівне');
+    await press('Зберегти й продовжити');
     expect(await screen.findByText('Потрібна ваша згода')).toBeInTheDocument();
-    expect(auth.sendCode).not.toHaveBeenCalled();
+    expect(screen.getByText(/Оберіть населений пункт і натисніть/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Підтвердити' })).toBeDisabled();
+    expect(auth.saveProfile).not.toHaveBeenCalled();
   });
 
-  it('профіль зберігається лише після підтвердження коду, далі повернення до зустрічі без запису', async () => {
+  it('профіль зберігається за кодом населеного пункту, далі повернення до зустрічі без запису', async () => {
     const auth = fakeAuthApi();
     const router = renderAt('/register?returnTo=%2Fevents%2Fdemo-1', { auth });
     const code = await fillRegister();
     expect(auth.sendCode).toHaveBeenCalledWith('olena@example.test', true);
-    expect(auth.saveProfile).not.toHaveBeenCalled();
     expect(code).toHaveFocus();
 
     await userEvent.type(code, '000000');
@@ -51,15 +62,38 @@ describe('реєстрація', () => {
     await userEvent.paste(' 123-456 ');
     expect(code).toHaveValue(CODE);
     await press('Підтвердити');
+    await fillProfile('Олена');
 
     expect(await screen.findByRole('button', { name: 'Підтвердити участь' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/events/demo-1');
     expect(router.state.location.search).toBe('');
-    expect(auth.saveProfile).toHaveBeenCalledWith({ name: 'Олена', cityId: 'rivne', policy });
+    expect(auth.saveProfile).toHaveBeenCalledWith({ name: 'Олена', settlementId: PILOT.id, policy });
   });
 
-  it('не перезаписує наявний профіль даними з форми', async () => {
-    const auth = fakeAuthApi({ stored: account({ name: 'Марія', cityId: 'rivne', complete: true }) });
+  it('після входу з прямої сторінки зустрічі не відкриває її ще й вікном', async () => {
+    const auth = fakeAuthApi({ stored: account({ name: 'Марія', settlement: PILOT, complete: true }) });
+    renderAt('/events/demo-1', { auth });
+    await userEvent.click(await screen.findByRole('link', { name: 'Приєднатися' }));
+    await type('Електронна пошта', 'm@example.test');
+    await press('Отримати код');
+    await userEvent.type(await screen.findByLabelText('Код із листа (6 цифр)'), CODE);
+    await press('Підтвердити');
+    expect(await screen.findByRole('button', { name: 'Підтвердити участь' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('реєстрація з прямої сторінки зустрічі не відкриває її ще й вікном', async () => {
+    renderAt('/events/demo-1', { auth: fakeAuthApi() });
+    await userEvent.click(await screen.findByRole('link', { name: 'Приєднатися' }));
+    await userEvent.type(await fillRegister(), CODE);
+    await press('Підтвердити');
+    await fillProfile('Олена');
+    expect(await screen.findByRole('button', { name: 'Підтвердити участь' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('з наявним профілем реєстрація нічого не перезаписує', async () => {
+    const auth = fakeAuthApi({ stored: account({ name: 'Марія', settlement: PILOT, complete: true }) });
     renderAt('/register', { auth });
     await userEvent.type(await fillRegister(), CODE);
     await press('Підтвердити');
@@ -82,6 +116,8 @@ describe('вхід і код', () => {
     expect(router.state.location.pathname).toBe('/onboarding');
 
     await type('Ваше імʼя', 'Іван');
+    await userEvent.click(await screen.findByRole('option', { name: /Рівне.*Рівненська/ }));
+    await press('Підтвердити');
     await userEvent.click(screen.getByLabelText(/Приймаю умови/));
     await press('Зберегти й продовжити');
     expect(await screen.findByLabelText('Назва зустрічі')).toBeInTheDocument();
@@ -106,7 +142,7 @@ describe('вхід і код', () => {
 
   it('зовнішній returnTo ігнорується', async () => {
     const router = renderAt('/login?returnTo=https%3A%2F%2Fevil.example', {
-      auth: fakeAuthApi({ stored: account({ name: 'Оля', complete: true }) }),
+      auth: fakeAuthApi({ stored: account({ name: 'Оля', settlement: PILOT, complete: true }) }),
     });
     await type('Електронна пошта', 'a@example.test');
     await press('Отримати код');
@@ -132,7 +168,7 @@ describe('сесія', () => {
   });
 
   it('оновлені умови вимагають нової згоди', async () => {
-    renderAt('/onboarding', { auth: fakeAuthApi({ signedIn: true, stored: account({ name: 'Оля', cityId: 'rivne' }) }) });
+    renderAt('/onboarding', { auth: fakeAuthApi({ signedIn: true, stored: account({ name: 'Оля', settlement: PILOT }) }) });
     expect(await screen.findByText(/Ми оновили умови/)).toBeInTheDocument();
     expect(screen.getByLabelText('Ваше імʼя')).toHaveValue('Оля');
     expect(screen.getByLabelText(/Приймаю умови/)).not.toBeChecked();
