@@ -60,6 +60,7 @@ test('три людини: створення з фото, запис, гонк�
   await expect(phone.locator('.event img')).toHaveJSProperty('complete', true);
   await phone.getByRole('heading', { name: title }).getByRole('link').click();
   await phone.getByRole('dialog').getByRole('link', { name: 'Приєднатися' }).click();
+  await expect(phone).toHaveURL(/\/register\?/);
   await register(phone, 'Богдан', email('b'), url);
   expect(sql(`select participant_count from public.events where id='${id}'`)).toBe('1');
   await register(third, 'Віра', email('c'), url);

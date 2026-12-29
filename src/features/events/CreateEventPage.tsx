@@ -1,15 +1,18 @@
-import { Link, useSearchParams } from 'react-router';
+'use client';
+
+import { useSearchParams } from 'next/navigation';
 import { PageFrame } from '@/components/ui/PageFrame';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { useMember } from '@/features/auth/session';
+import { PageLink } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase';
 import { EventForm } from './EventForm';
 
 export function CreateEventPage({ dialog }: { dialog: boolean }) {
   const member = useMember();
-  const [params] = useSearchParams();
+  const params = useSearchParams();
   // Перегляд форми без входу — лише в dev і лише без бази.
-  const demo = import.meta.env.DEV && !supabase;
+  const demo = process.env.NODE_ENV !== 'production' && !supabase;
   const previewing = demo && !member && params.has('preview');
 
   return (
@@ -22,9 +25,9 @@ export function CreateEventPage({ dialog }: { dialog: boolean }) {
           <AuthGate reason="Щоб створити зустріч, потрібно зареєструватися." returnTo="/events/new" />
           {demo && (
             <p>
-              <Link className="text-link" to="/events/new?preview=1">
+              <PageLink className="text-link" href="/events/new?preview=1">
                 Демо: переглянути форму без входу
-              </Link>
+              </PageLink>
             </p>
           )}
         </>

@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { useAuth } from '@/features/auth/session';

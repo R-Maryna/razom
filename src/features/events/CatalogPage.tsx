@@ -1,12 +1,17 @@
+'use client';
+
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import heroImage from '@/assets/hero.webp';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
 import { whenOptions, type When } from '@/lib/dates';
 import { useSettlementsApi } from '@/features/settlements/api';
 import { SettlementAutocomplete } from '@/features/settlements/SettlementAutocomplete';
 import { PILOT, type Settlement } from '@/features/settlements/types';
+import { assetUrl } from '@/lib/asset';
+import { usePageSearchParams } from '@/lib/navigation';
 import { plural } from '@/lib/plural';
 import { categories, findCategory } from './catalog';
 import { CreateEventLink } from './CreateEventLink';
@@ -17,11 +22,14 @@ import { defaultFilters, filterEvents, readFilters, writeFilters, type Filters }
 export const PAGE_SIZE = 12;
 
 export function CatalogPage() {
-  const [params, setParams] = useSearchParams();
+  const params = usePageSearchParams();
+  const router = useRouter();
   const filters = readFilters(params);
   const events = useUpcomingEvents();
-  const update = (patch: Partial<Filters>) =>
-    setParams(writeFilters({ ...filters, ...patch }), { preventScrollReset: true });
+  const update = (patch: Partial<Filters>) => {
+    const query = writeFilters({ ...filters, ...patch }).toString();
+    router.push(query ? `/?${query}` : '/', { scroll: false });
+  };
   const settlement = useSelectedSettlement(filters.place);
   const select = (next: Settlement) => update({ place: next.id });
 
@@ -34,7 +42,7 @@ export function CatalogPage() {
         <div className="side-note">
           <h2>Мої зустрічі</h2>
           <p>Зустрічі, на які ви записалися.</p>
-          <Link className="btn" to="/my-events">
+          <Link className="btn" href="/my-events">
             Відкрити
           </Link>
         </div>
@@ -47,7 +55,7 @@ export function CatalogPage() {
             <p>Знайди компанію для того, що любиш. У твоєму місті.</p>
             <CreateEventLink className="btn yellow" />
           </div>
-          <img className="hero-photo" src={heroImage} alt="Люди різного віку спілкуються за кавою" />
+          <img className="hero-photo" src={assetUrl(heroImage)} alt="Люди різного віку спілкуються за кавою" />
         </section>
         <SearchForm filters={filters} settlement={settlement} onChange={update} />
         <Categories

@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 // jsdom не має модального режиму <dialog>.
 /* eslint-disable @typescript-eslint/unbound-method -- доповнюємо прототип, методи не відриваються від об’єкта */
@@ -17,4 +17,11 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   document.documentElement.className = '';
+});
+
+vi.mock('next/navigation', async () => (await import('./fakeRouter')).navigationMock);
+vi.mock('next/link', async () => ({ default: (await import('./fakeRouter')).Link }));
+vi.mock('@/lib/hardNavigate', async () => {
+  const { navigate } = await import('./fakeRouter');
+  return { hardNavigate: (url: string, replace = false) => navigate(url, { replace, hard: true }) };
 });

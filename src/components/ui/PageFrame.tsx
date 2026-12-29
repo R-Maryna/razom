@@ -1,5 +1,7 @@
+'use client';
+
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { useRouter } from 'next/navigation';
 
 /**
  * Той самий вміст у двох виглядах: вікно поверх сторінки (перехід усередині сайту)
@@ -19,8 +21,8 @@ export function PageFrame({ title, dialog, children }: { title: string; dialog: 
 function RouteDialog({ title, children }: { title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const navigate = useNavigate();
-  const close = () => void navigate(-1);
+  const router = useRouter();
+  const close = () => router.back();
 
   useEffect(() => {
     const dialog = ref.current;

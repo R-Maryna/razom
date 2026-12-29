@@ -231,3 +231,33 @@ Supabase CLI 2.121.0 (доступна 3.8.0, не оновлювали), Postgr
 - `delete-account` читає новий `SUPABASE_SECRET_KEYS` (локально — запасний старий ключ).
 - `VITE_NOINDEX=true` додає `noindex` для staging.
 - Перевірки: unit 92, DB 52, `test:auth` 17, lint, typecheck, build — PASS.
+
+## Міграція на Next.js — етап 1: framework (2026-12-29, гілка migration/nextjs)
+Виконано локально, чекає на погодження та коміт.
+
+### Зроблено
+- Next.js 16.5.3 замість Vite + React Router; URL ті самі. Vite лишився для Vitest.
+- Вікна — parallel + intercepting routes (`src/app/@modal`), навігація — `src/lib/navigation.tsx`.
+- `VITE_*` → `NEXT_PUBLIC_*`; `APP_ALLOW_INDEXING` замість `VITE_NOINDEX` (типово noindex).
+- Порт 3000, зокрема в локальному `supabase/config.toml`.
+- Вхід і дані — перехідний стан: сесія в браузері, як раніше. Сторінки з даними на сервері віддають каркас.
+- БД, міграції, RPC, RLS, CSS — без змін.
+
+### Перевірки
+lint, typecheck, unit 92, e2e 16 (+4 пропущені), `test:auth` 17, DB 52, `db:check`, build — PASS; npm audit 0.
+Знімки 7 екранів на 320/390/1440 px збігаються з Vite-версією. Production-режим: консоль без помилок, 404 віддає статус 404.
+
+### Відмінності від Vite-версії
+- Перезавантаження відкритого вікна показує окрему сторінку (раніше вікно відновлювалося).
+- Посилання входу на «Мої зустрічі» та інших звичайних сторінках відкривають вікно, а не окрему сторінку.
+- JS головної: близько 303 КБ gzip проти 228 КБ.
+
+### Тести, які змінено
+- unit: `react-router` замінено тестовим маршрутизатором `src/tests/fakeRouter.tsx`.
+- `e2e-auth`: не перезавантажувати відкрите вікно реєстрації; alert шукати всередині сторінки (Next має власний).
+
+### NOT RUN
+Реальні телефони, Safari, VoiceOver, Google OAuth.
+
+### Наступний крок
+Етап 2: `prompts/nextjs/02-auth-ssr.md`.

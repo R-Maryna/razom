@@ -1,4 +1,6 @@
-import { Link, useParams } from 'react-router';
+'use client';
+
+import Link from 'next/link';
 import { PageFrame } from '@/components/ui/PageFrame';
 import { ErrorBanner } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
@@ -12,8 +14,7 @@ import { JoinButton } from './JoinButton';
 import { ManageEvent } from './ManageEvent';
 import { SafetyActions } from './SafetyActions';
 
-export function EventDetails({ dialog }: { dialog: boolean }) {
-  const { id = '' } = useParams();
+export function EventDetails({ id, dialog }: { id: string; dialog: boolean }) {
   const query = useEvent(id);
   const { ids, toggle } = useBookmarks();
   const toast = useToast();
@@ -28,7 +29,7 @@ export function EventDetails({ dialog }: { dialog: boolean }) {
           <>
             <p>Можливо, посилання застаріло або зустріч більше недоступна.</p>
             <p>
-              <Link className="text-link" to="/">
+              <Link className="text-link" href="/">
                 Перейти до зустрічей
               </Link>
             </p>
@@ -78,7 +79,7 @@ export function EventDetails({ dialog }: { dialog: boolean }) {
         Учасники: {event.participantCount} з {event.capacity} · <span className="free">Безкоштовно</span>
       </p>
       <p>
-        <Link className="text-link" to="/safety">
+        <Link className="text-link" href="/safety">
           Як безпечно зустрічатися
         </Link>
       </p>
@@ -95,7 +96,7 @@ export function EventDetails({ dialog }: { dialog: boolean }) {
       </div>
       {isOwner && <ManageEvent event={event} />}
       {member && !isOwner && isPublic && <SafetyActions event={event} />}
-      {import.meta.env.DEV && <p className="demo-note">Демонстраційна подія.</p>}
+      {process.env.NODE_ENV !== 'production' && <p className="demo-note">Демонстраційна подія.</p>}
     </PageFrame>
   );
 }

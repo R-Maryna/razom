@@ -8,7 +8,7 @@
 
 - Product: docs/01-product.md.
 - Візуальний еталон: design/reference/index.html, design/reference/community.png, design/tokens.css, docs/02-design.md.
-- Стек і контракти: docs/03-architecture.md, docs/04-auth-and-storage.md.
+- Стек і контракти: docs/nextjs/ (чинні для Next.js), docs/03-architecture.md, docs/04-auth-and-storage.md (про Vite там застаріле, оновлюється на етапі 4).
 - SQL: supabase/migrations, перевірки: supabase/tests та docs/06-test-plan.md.
 - Порядок робіт: prompts/, docs/05-launch.md.
 
@@ -17,7 +17,12 @@
 
 ## Обов'язкові вимоги
 
-- React, TypeScript strict, Vite; використати npm, зафіксувати lockfile. React Router; TanStack Query; react-hook-form + Zod (або обґрунтований простий еквівалент). CSS Modules/звичайний CSS із дизайн-токенами. Не додавай UI-фреймворк без потреби. Нові пакети — лише за потреби.
+- Next.js App Router (стабільний, версію фіксує lockfile; без canary/beta), React, TypeScript strict, npm з lockfile. TanStack Query лише для клієнтського серверного стану; react-hook-form + Zod. CSS Modules/звичайний CSS із дизайн-токенами. Не додавай UI-фреймворк без потреби. Нові пакети — лише за потреби.
+- Маршрути — файли в src/app; вікна поверх сторінки — src/app/@modal (parallel + intercepting routes); спільна навігація — src/lib/navigation.tsx. Root layout — Server Component; 'use client' лише там, де потрібні hooks, форми чи API браузера. Без window/localStorage під час рендеру.
+- Supabase PostgreSQL + Auth + Storage. Усі зміни даних — через чинні RLS/RPC; перехід фреймворку не змінює схему. Після етапу 2: @supabase/ssr, окремі browser/server клієнти, сесія в cookies, src/proxy.ts; getSession() не доказ прав, proxy не єдиний захист.
+- Секрети не в NEXT_PUBLIC_*, не в props клієнтських компонентів, не в metadata. Приватні відповіді й Set-Cookie не кешувати. Індексація вимкнена, доки APP_ALLOW_INDEXING не true.
+- Деплой відкладено: стандартний Node-сервер Next (без output: 'export', без Vercel-залежностей). Хостинг, SSL, DNS, production auth — лише за окремою згодою.
+- Міграція: гілка migration/nextjs, виконувати тільки поточний етап prompts/nextjs/; main не чіпати без згоди.
 - UI українською, `lang=uk`, Europe/Kyiv для зустрічей. Доступність: WCAG 2.2 AA як ціль, великі інтерактивні елементи, клавіатура, контраст, фокус, читабельність, режим Аа.
 - Погоджена палітра (бірюза #007F7A, жовтий #FFCC68, фон #EFF8F4). Категорії — картки в лівій колонці, а не вертикальний список. Зберегти головний банер, пошук і компактні картки. Не копіювати інтерфейси інших сервісів.
 - Публічний перегляд без входу. Створення та участь тільки для користувача з перевіреною сесією та завершеним профілем. Повернути до початкової дії після входу; участь потребує явного підтвердження.

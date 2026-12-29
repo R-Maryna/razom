@@ -1,7 +1,10 @@
+'use client';
+
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import Link from 'next/link';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { useMember, type Member } from '@/features/auth/session';
+import { usePageSearchParams } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
 import { EventCard } from './EventCard';
@@ -13,15 +16,15 @@ const preview: Member = { name: 'Демо', joinedIds: ['demo-1', 'demo-cancelle
 
 export function MyEventsPage() {
   const member = useMember();
-  const [params] = useSearchParams();
-  const previewing = import.meta.env.DEV && !supabase && params.has('preview');
+  const params = usePageSearchParams();
+  const previewing = process.env.NODE_ENV !== 'production' && !supabase && params.has('preview');
   const viewer = member ?? (previewing ? preview : null);
 
   return (
     <>
       <title>Мої зустрічі — Разом</title>
       <h1>Мої зустрічі</h1>
-      {import.meta.env.DEV && previewing && !member && <p className="notice">Демоперегляд екрана: ви не увійшли, дані вигадані.</p>}
+      {process.env.NODE_ENV !== 'production' && previewing && !member && <p className="notice">Демоперегляд екрана: ви не увійшли, дані вигадані.</p>}
       {viewer ? <MyEvents member={viewer} /> : <AuthGate reason="Увійдіть, щоб переглянути свої зустрічі." returnTo="/my-events" />}
     </>
   );
@@ -70,7 +73,7 @@ function MyEvents({ member }: { member: Member }) {
         <ErrorBanner onRetry={() => void events.refetch()} />
       ) : shown.length === 0 ? (
         <EmptyState title="Тут поки порожньо" text="Перегляньте зустрічі та оберіть цікаву.">
-          <Link className="btn" to="/">
+          <Link className="btn" href="/">
             Переглянути зустрічі
           </Link>
         </EmptyState>

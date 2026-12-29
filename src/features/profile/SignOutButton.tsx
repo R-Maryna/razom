@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { useToast } from '@/components/ui/toast';
 import { messageFor } from '@/features/auth/authApi';
 import { useAuth } from '@/features/auth/session';
+import { usePage } from '@/lib/navigation';
 
 export function SignOutButton() {
   const { signOut } = useAuth();
-  const navigate = useNavigate();
+  const { leave } = usePage();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const leave = async () => {
+  const exit = async () => {
     setBusy(true);
     try {
       // Спершу йдемо з приватної сторінки, потім завершуємо сесію.
-      await navigate('/', { replace: true, flushSync: true });
+      await leave('/');
       await signOut();
       toast('Ви вийшли');
     } catch (error) {
@@ -22,7 +22,7 @@ export function SignOutButton() {
     }
   };
   return (
-    <button type="button" className="btn secondary" disabled={busy} onClick={() => void leave()}>
+    <button type="button" className="btn secondary" disabled={busy} onClick={() => void exit()}>
       Вийти
     </button>
   );

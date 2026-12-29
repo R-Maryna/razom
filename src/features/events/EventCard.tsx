@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router';
+import Link from 'next/link';
 import { useBookmarks } from '@/features/bookmarks/bookmarks';
 import { formatStart } from '@/lib/dates';
 import { EventCover } from './EventCover';
@@ -7,10 +7,9 @@ import type { EventSummary } from './types';
 
 export function EventCard({ event, showCity = false }: { event: EventSummary; showCity?: boolean }) {
   const { ids, toggle } = useBookmarks();
-  const location = useLocation();
   const saved = ids.includes(event.id);
   const saveLabel = `${saved ? 'Видалити зі збережених' : 'Зберегти'}: ${event.title}`;
-  const link = { to: `/events/${event.id}`, state: { background: location }, preventScrollReset: true };
+  const link = { href: `/events/${event.id}`, scroll: false };
 
   return (
     <article className="event">

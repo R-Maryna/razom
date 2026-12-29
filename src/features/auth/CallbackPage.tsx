@@ -1,15 +1,23 @@
-import { Link, Navigate, useSearchParams } from 'react-router';
+'use client';
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useGo } from '@/lib/navigation';
+import { Redirect } from './navigation';
 import { readReturnTo } from './oauthReturn';
 import { useAuth } from './session';
 
 /** Supabase сам обмінює code на сесію; тут лише чекаємо й ведемо далі. */
 export function CallbackPage() {
   const { status, retry } = useAuth();
-  const [params] = useSearchParams();
-  const returnTo = readReturnTo();
+  const params = useSearchParams();
+  const go = useGo();
 
-  if (status === 'member') return <Navigate to={returnTo} replace />;
-  if (status === 'incomplete') return <Navigate to={`/onboarding?returnTo=${encodeURIComponent(returnTo)}`} replace />;
+  // sessionStorage читаємо лише в браузері, у момент переходу.
+  if (status === 'member') return <Redirect go={() => go(readReturnTo(), { replace: true })} />;
+  if (status === 'incomplete') {
+    return <Redirect go={() => go(`/onboarding?returnTo=${encodeURIComponent(readReturnTo())}`, { replace: true })} />;
+  }
 
   const failed = params.has('error') || status === 'guest';
   return (
@@ -26,7 +34,7 @@ export function CallbackPage() {
       ) : failed ? (
         <div role="alert">
           <p>Увійти не вдалося або вхід скасовано.</p>
-          <Link className="text-link" to="/login">
+          <Link className="text-link" href="/login">
             Спробувати ще раз
           </Link>
         </div>

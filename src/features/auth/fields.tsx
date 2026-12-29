@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
-import { Link } from 'react-router';
+import Link from 'next/link';
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
@@ -35,10 +35,10 @@ export function ConsentField({ error, children, ...input }: { error?: string; ch
       </label>
       <FieldError id={`auth-${input.name}-error`} message={error} />
       <p className="legal-links">
-        <Link className="text-link" to="/terms">
+        <Link className="text-link" href="/terms">
           Умови
         </Link>
-        <Link className="text-link" to="/privacy">
+        <Link className="text-link" href="/privacy">
           Приватність
         </Link>
         {children}

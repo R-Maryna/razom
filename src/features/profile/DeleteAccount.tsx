@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
 import { useToast } from '@/components/ui/toast';
 import { messageFor } from '@/features/auth/authApi';
 import { useAuth } from '@/features/auth/session';
+import { usePage } from '@/lib/navigation';
 
 /** Незворотна дія: пояснення → новий код на пошту → видалення. Права й умови перевіряє сервер. */
 export function DeleteAccount() {
   const { api, user, signOut } = useAuth();
-  const navigate = useNavigate();
+  const { leave } = usePage();
   const toast = useToast();
   const [step, setStep] = useState<'closed' | 'explain' | 'code'>('closed');
   const [code, setCode] = useState('');
@@ -41,7 +41,7 @@ export function DeleteAccount() {
     void run(async () => {
       await api.verifyCode(user.email, code);
       await api.deleteAccount();
-      await navigate('/', { replace: true, flushSync: true });
+      await leave('/');
       await signOut();
       toast('Акаунт видалено');
     });

@@ -20,7 +20,7 @@
 
 ## Стек
 
-React, TypeScript (strict), Vite, React Router, TanStack Query, react-hook-form + Zod, звичайний CSS. Supabase: PostgreSQL з RLS та RPC, Auth, Storage, одна Edge Function.
+Next.js (App Router), React, TypeScript (strict), TanStack Query, react-hook-form + Zod, звичайний CSS. Supabase: PostgreSQL з RLS та RPC, Auth, Storage, одна Edge Function.
 
 ## Локальний запуск
 
@@ -32,7 +32,7 @@ npm run db:start        # локальна база; міграції засто
 npm run db:settlements  # довідник населених пунктів із data/
 npm run db:env          # створює .env.development.local з локальними значеннями
 npm run db:seed         # вигадані зустрічі для перегляду (необовʼязково)
-npm run dev             # http://localhost:5173
+npm run dev             # http://localhost:3000
 ```
 
 - Листи з кодом не надсилаються назовні: вони в локальній скриньці http://127.0.0.1:54324.
@@ -41,6 +41,10 @@ npm run dev             # http://localhost:5173
 - `npm run db:reset` **стирає локальну базу**; після нього знову виконайте `db:settlements`.
 
 Без бази `npm run dev` показує демонстраційні зустрічі лише для перегляду. У production-збірку вони не потрапляють.
+
+Production-режим локально (після зупинки `npm run dev`): `npm run build && npm run start`. Ці команди не читають `.env.development.local`, тож значення бази задайте в оточенні.
+
+**Міграція на Next.js** триває в гілці `migration/nextjs`: вхід і дані поки працюють у браузері, як раніше.
 
 ## Перевірки
 
@@ -59,7 +63,8 @@ npm run dev             # http://localhost:5173
 
 | Шлях | Вміст |
 |---|---|
-| `src/app`, `src/components`, `src/lib` | маршрути, спільні елементи, утиліти |
+| `src/app` | маршрути Next.js; `@modal` — вікна поверх сторінки |
+| `src/components`, `src/lib` | спільні елементи, утиліти |
 | `src/features/` | `auth`, `events`, `settlements`, `profile`, `bookmarks` |
 | `supabase/migrations/` | схема, RLS, RPC |
 | `supabase/functions/delete-account/` | видалення акаунта |

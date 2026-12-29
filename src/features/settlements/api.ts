@@ -57,9 +57,9 @@ export function createSupabaseSettlementsApi(client: SupabaseClient<Database>): 
   };
 }
 
-/** Без бази в dev/test показуємо fixtures; у production-збірці Vite вилучає цю гілку разом з імпортом. */
+/** Без бази в dev/test показуємо fixtures; у production-збірці вилучає цю гілку разом з імпортом. */
 async function loadFixtures(): Promise<SettlementsApi> {
-  if (import.meta.env.DEV) {
+  if (process.env.NODE_ENV !== 'production') {
     const { fixtureSettlementsApi } = await import('./fixtures');
     return fixtureSettlementsApi;
   }
