@@ -24,18 +24,11 @@
 Claude — окрема підписка/ліміти користувача. Це бюджетні припущення, не обіцянка поточних тарифів. Перед витратами перевір ціни, квоти, SMTP та storage/egress. Нічого не куплено.
 
 ## Розгортання
-1. Старт локально: npm install, npm run dev, npm run typecheck, npm test, npm run build.
+1. Старт локально: npm install, npm run dev, npm run typecheck, npm test, npm run build, npm run start (після зупинки dev).
 2. Supabase CLI: перевір актуальну версію, `supabase init` (якщо config ще немає), `supabase start` із Docker, `supabase db reset --local` лише на ізольованій локальній БД; `supabase gen types --lang typescript --local > src/types/database.generated.ts`. При розбіжності CLI flags див. --help. Зупинити stack після тестів.
 3. Створити новий staging-проєкт; перевірити проєкт ref та доступ. `supabase login`, `supabase link --project-ref <STAGING_REF>`, перевірити `supabase db push --dry-run --remote`, після явного дозволу `supabase db push --remote` (для версії CLI, яка підтримує --remote; якщо ні — підтвердити documented flags). Не запускати reset на remote. Не змішувати з production.
 4. Auth SMTP, OTP шаблони, Google; перевірити реальні листи на контрольних адресах із дозволом.
-5. Build із середовищем staging/production; `npm run build`; на хостинг завантажувати вміст dist, не src, не .env, не node_modules. SPA fallback на index.html лише для шляхів без реальних файлів; наприклад для Apache після підтвердження mod_rewrite:
-```apache
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.html [L]
-```
-Для Nginx після підтвердження: `try_files $uri $uri/ /index.html;`. Не застосовувати сліпо: хостинг не перевірений. Перевірити відкриття /events/:id після refresh, /auth/callback, 404, static assets.
+5. Build із середовищем staging/production (`NEXT_PUBLIC_*` вбудовуються під час збірки) і запуск Node-сервера `npm run start` за HTTPS reverse proxy. Кроки, змінні та перевірки — `docs/10-deploy.md`. Хостинг ще не обраний і не перевірений: потрібна підтримка постійного Node-процесу.
 6. DNS і SSL: TODO — підтвердити провайдера, потрібні записи, current DNS, резервна копія, Let's Encrypt/підтримуваний CA та автоматичне поновлення. Self-signed не для production. Сайт HTTPS до зовнішнього пілоту, HTTP→HTTPS; коректні redirects, email DNS; не змінювати без дозволу.
 7. Політики/умови/модерація/видалення акаунта/обмеження віку — погодити, перевірити законодавчі вимоги до запуску. Зберігати лише необхідні дані; визначити власника даних і канал підтримки.
 8. Backup, перевірка restore, alerting, monitoring без приватних даних. Smoke test із реальними test users.

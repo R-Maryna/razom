@@ -8,9 +8,9 @@
 
 - Product: docs/01-product.md.
 - Візуальний еталон: design/reference/index.html, design/reference/community.png, design/tokens.css, docs/02-design.md.
-- Стек і контракти: docs/nextjs/ (чинні для Next.js), docs/03-architecture.md, docs/04-auth-and-storage.md (про Vite там застаріле, оновлюється на етапі 4).
+- Стек і контракти: docs/nextjs/ (чинні для Next.js), docs/03-architecture.md, docs/04-auth-and-storage.md, розгортання — docs/10-deploy.md.
 - SQL: supabase/migrations, перевірки: supabase/tests та docs/06-test-plan.md.
-- Порядок робіт: prompts/, docs/05-launch.md.
+- Порядок робіт: docs/PROGRESS.md, docs/05-launch.md; prompts/00–06 (Vite) superseded.
 
 Слоган незмінний: «Життя цікавіше разом.»
 Підзаголовок: «Знайди компанію для того, що любиш. У твоєму місті.»
@@ -22,7 +22,7 @@
 - Supabase PostgreSQL + Auth + Storage. Усі зміни даних — через чинні RLS/RPC; перехід фреймворку не змінює схему. Сесія в cookies (@supabase/ssr): src/lib/supabase/{client,server,proxy}.ts, src/proxy.ts; getSession() не доказ прав, proxy не єдиний захист.
 - Секрети не в NEXT_PUBLIC_*, не в props клієнтських компонентів, не в metadata. Приватні відповіді й Set-Cookie не кешувати. Індексація вимкнена, доки APP_ALLOW_INDEXING не true.
 - Деплой відкладено: стандартний Node-сервер Next (без output: 'export', без Vercel-залежностей). Хостинг, SSL, DNS, production auth — лише за окремою згодою.
-- Міграція: гілка migration/nextjs, виконувати тільки поточний етап prompts/nextjs/; main не чіпати без згоди.
+- Міграцію на Next.js (prompts/nextjs/) виконано в гілці migration/nextjs; злиття в main та push — лише за згодою.
 - UI українською, `lang=uk`, Europe/Kyiv для зустрічей. Доступність: WCAG 2.2 AA як ціль, великі інтерактивні елементи, клавіатура, контраст, фокус, читабельність, режим Аа.
 - Погоджена палітра (бірюза #007F7A, жовтий #FFCC68, фон #EFF8F4). Категорії — картки в лівій колонці, а не вертикальний список. Зберегти головний банер, пошук і компактні картки. Не копіювати інтерфейси інших сервісів.
 - Публічний перегляд без входу. Створення та участь тільки для користувача з перевіреною сесією та завершеним профілем. Повернути до початкової дії після входу; участь потребує явного підтвердження.

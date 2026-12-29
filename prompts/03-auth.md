@@ -1,3 +1,5 @@
+> **Superseded.** Промпт написаний для Vite-версії й уже відпрацьований. Повторно не виконувати; чинні контракти — `docs/nextjs/` та `docs/03-architecture.md`.
+
 # Етап 3 — справжня авторизація
 Прочитай docs/04-auth-and-storage.md. Реалізуй Supabase Auth, OTP на email (6 цифр), resend/cooldown, помилки/expired code, OAuth Google, callback, відновлення сесії й вихід, completion профілю та актуальні версії згод. Поки працюй на локальному Supabase.
 - Гість переглядає події. Для створення й участі запроси вхід; після входу поверни до дії без автоматичного запису. Перевір redirect allowlist і відсутність open redirect.

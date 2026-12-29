@@ -319,3 +319,32 @@ lint, typecheck, unit 108, e2e 16 (+4 пропущені), `test:auth` 24, DB 52
 
 ### Наступний крок
 Етап 4: `prompts/nextjs/04-qa-cutover.md`.
+
+## Міграція на Next.js — етап 4: QA й документація (2026-12-29, гілка migration/nextjs)
+Виконано локально, чекає на погодження та коміт. Deploy, merge і push не виконувалися.
+
+### Зроблено
+- Прибрано невикористані залежності: `react-router`, `globals`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`.
+- Виправлено: у чистій копії (зокрема в CI) `lint` падав без `next-env.d.ts` — додано `src/types/next-images.d.ts`.
+- `E2E_PROD=1 npm run test:auth` — браузерні тести входу проти production-збірки.
+- Оновлено документацію, `.env.example`; промпти 00–06 позначено superseded.
+
+### Перевірки (локально, macOS, Chromium)
+| Сценарій | Результат | Доказ |
+|---|---|---|
+| lint, typecheck, unit 108, build | PASS | npm-скрипти |
+| e2e гостя 16 (4 пропущені навмисно) | PASS | `test:e2e` |
+| Вхід, зустрічі, пошук, SSR, SEO — 24, production-збірка | PASS | `E2E_PROD=1 npm run test:auth` |
+| RLS, RPC, Storage, видалення — 52; перевірка схеми | PASS | `test:db`, `db:check` |
+| Чиста копія без env: npm ci, lint, typecheck, test, build, e2e | PASS | копія в тимчасовій теці |
+| Статуси 200/404, noindex, robots, порожній sitemap, no-store | PASS | `curl` до `next start` |
+| Секретні значення локального стеку в `.next/static` | не знайдено | пошук по збірці |
+| 320, 390, 768, 1440 px і еквівалент 200% zoom: без горизонтальної прокрутки, axe, консоль | PASS | скрипт Playwright, 7 сторінок |
+| Цілі дотику ≥44 px на 390 px (5 сторінок) | PASS | скрипт Playwright |
+| Залежності | 0 вразливостей | `npm audit` |
+
+### NOT RUN
+Реальні телефони, Safari, Android, VoiceOver, масштаб у самому браузері, тести з людьми 55+, Google OAuth, реальний SMTP, https і cookie `Secure`, хостинг і reverse proxy, Supabase Security Advisor, GitHub Actions, відновлення з копії.
+
+### TODO перед запуском
+Хостинг із Node, SSL/DNS, production-адреса, SMTP та Google OAuth, умови й політика приватності, модерація, блокери з `09-security-report.md`, користувацькі тести в Рівному.

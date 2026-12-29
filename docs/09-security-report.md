@@ -16,7 +16,9 @@
 | Залежності | 0 вразливостей | `npm audit` |
 | axe, клавіатура, горизонтальна прокрутка 320–1920 px, режим «Аа» | PASS | `e2e`, `e2e-auth` |
 | unit 92 · DB 52 · e2e 16 (4 пропущені навмисно) + 17 · lint · typecheck · build | PASS | |
-| Розмір JS | 770 kB, 228 kB gzip | попередження Vite про >500 kB |
+| Розмір JS (Vite, до міграції) | 770 kB, 228 kB gzip | після переходу на Next.js головна ≈ 307 kB gzip |
+
+Після міграції на Next.js (2026-12-29): unit 108 · DB 52 · e2e 16 (4 пропущені) · `test:auth` 24 проти production-збірки · lint · typecheck · build — PASS; npm audit 0; секретних значень у клієнтській збірці не знайдено.
 
 ## NOT RUN
 Реальні телефони, Safari, Android, VoiceOver, масштаб 200% у самому браузері, тести з людьми 55+, Supabase Security Advisor, реальний SMTP, Google OAuth, відновлення з копії, staging, GitHub Actions.

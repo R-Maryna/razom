@@ -1,10 +1,8 @@
 # Розгортання staging та production
 
-> **Застаріло щодо фронтенду.** Інструкція описує Vite-збірку (`VITE_*`, `dist`, SPA fallback). Застосунок переходить на Next.js; розділи про збірку й хостинг буде переписано на етапі 4. Кроки щодо бази, довідника, функції та пошти чинні.
-
 Спершу все проходиться на **staging**. Production — тільки після списку блокерів у `09-security-report.md` і окремого рішення власниці.
 
-**Стан:** інструкція ще не виконувалася в хмарі. Локально перевірено: міграції на порожній базі, імпорт довідника у «віддаленому» режимі, функція видалення, staging-збірка.
+**Стан:** інструкція ще не виконувалася в хмарі. Локально перевірено: міграції на порожній базі, імпорт довідника у «віддаленому» режимі, функція видалення, production-збірка Next.js і `next start`. Хостинг, HTTPS і reverse proxy не перевірені.
 
 ## 0. Що потрібно мати
 
@@ -13,7 +11,7 @@
 | Окремий **порожній** проєкт Supabase (регіон ЄС), не AquaAtlas | база, вхід, фото |
 | **Project ref** (є в адресі панелі) і пароль бази | команди нижче |
 | Служба SMTP та доступ до DNS домену | листи з кодом |
-| Хостинг з HTTPS, наприклад `staging.join.in.ua` | сайт |
+| Хостинг з HTTPS і **постійним Node-процесом** (Node 24 LTS або 26), наприклад для `staging.join.in.ua` | сайт |
 | Docker і `npm run db:start` на вашому комп'ютері | імпорт бере `psql` із локального контейнера |
 
 Паролі та секретні ключі не записуйте у файли проєкту й не надсилайте в чат.
@@ -66,43 +64,43 @@ supabase functions deploy delete-account --project-ref <REF>
 
 ## 5. Збірка
 
-Створіть `.env.staging.local` (Git його ігнорує):
+Застосунок — Node-сервер Next.js. Звичайного «статичного» хостингу (лише файли) **недостатньо**. Перед вибором перевірте, чи тариф дозволяє запускати Node-застосунок; хостинг обирає власниця.
+
+На сервері (або там, де збираєте) створіть `.env.production.local` — Git його ігнорує:
 
 ```
-VITE_SUPABASE_URL=https://<REF>.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-VITE_APP_URL=https://staging.join.in.ua
-VITE_GOOGLE_AUTH_ENABLED=false
-VITE_NOINDEX=true
+NEXT_PUBLIC_SUPABASE_URL=https://<REF>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+NEXT_PUBLIC_APP_URL=https://staging.join.in.ua
+NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=false
+APP_SITE_URL=https://staging.join.in.ua
+APP_ALLOW_INDEXING=false
 ```
 
 ```bash
-npm ci && npm run lint && npm run typecheck && npm test
-npm run build -- --mode staging
+npm ci
+npm run lint && npm run typecheck && npm test
+npm run build
 ```
 
-Для production — `.env.production.local` без `VITE_NOINDEX=true` і `npm run build`.
+`NEXT_PUBLIC_*` вбудовуються в збірку: після зміни зберіть заново, staging-збірку не переносьте на production. `APP_ALLOW_INDEXING=true` — лише для production після погодження. `node_modules` і `.next` з Mac на Linux-сервер не копіюйте: збирайте на тій самій системі, де запускаєте.
 
-## 6. Хостинг
+## 6. Запуск і хостинг
 
-Завантажується **лише вміст `dist/`**. Усі адреси, для яких немає файла, мають віддавати `index.html`, інакше `/events/<id>` не відкриється після оновлення сторінки.
-
-Apache (файл `.htaccess` поруч з `index.html`):
-
-```apache
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.html [L]
+```bash
+npm run start -- -H 127.0.0.1 -p 3000
 ```
 
-Nginx: `try_files $uri $uri/ /index.html;`
-
-Бажані заголовки: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'none'`. Увімкніть перенаправлення HTTP → HTTPS. Тип сервера ще не відомий, тому ці налаштування не перевірені.
+- Процес має перезапускатися після збою та перезавантаження (засіб залежить від хостингу).
+- Перед ним — reverse proxy з HTTPS і перенаправленням HTTP → HTTPS, який передає `Host` та `X-Forwarded-Proto`.
+- Не кешуйте сторінки на proxy чи CDN: застосунок віддає `Cache-Control: private, no-store`. Кешувати можна `/_next/static/`.
+- SPA fallback і `.htaccess` із перенаправленням на `index.html` не потрібні.
+- Бажані заголовки (застосунок їх ще не додає): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'none'`.
 
 ## 7. Перевірка staging
 
-- [ ] Головна, `/events/<id>`, `/profile` відкриваються напряму й після оновлення.
+- [ ] Головна, `/events/<id>`, `/profile` відкриваються напряму й після оновлення; неіснуюча адреса дає 404.
+- [ ] У відповідях є `noindex`; cookies сесії мають `Secure`.
 - [ ] Реєстрація на сторонню адресу: лист прийшов, код приймається, не в спамі.
 - [ ] Пошук «Рівне»; окупованих міст у виборі немає.
 - [ ] Двоє людей: створення з фото, запис, відмова, редагування, скасування.
@@ -116,6 +114,6 @@ Nginx: `try_files $uri $uri/ /index.html;`
 
 ## 8. Відкат
 
-- **Сайт:** перед завантаженням збережіть попередню теку `dist`; відкат — повернути її.
+- **Сайт:** кожен випуск збирайте в окрему теку; відкат — запустити процес із попередньої. Інший спосіб: `git checkout <попередній коміт>`, `npm ci`, `npm run build`, перезапуск.
 - **База:** міграції лише вперед. Помилку виправляє нова міграція; для production перед `db push` зробіть резервну копію.
 - **Функція:** `git checkout <коміт> -- supabase/functions` і повторний `functions deploy`.

@@ -1,3 +1,5 @@
+> **Superseded.** Промпт написаний для Vite-версії й уже відпрацьований. Повторно не виконувати; чинні контракти — `docs/nextjs/` та `docs/03-architecture.md`.
+
 # Етап 6 — staging та запуск
 Прочитай docs/05-launch.md. Підготуй checklist для join.in.ua, не змінюй хостинг/DNS/Supabase без моєї згоди.
 - Уточни тип хостингу, шлях document root, HTTPS, SPA fallback, build & upload. Створи staging або preview з noindex, перевір маршрути після reload.

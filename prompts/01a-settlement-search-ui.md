@@ -1,3 +1,5 @@
+> **Superseded.** Промпт написаний для Vite-версії й уже відпрацьований. Повторно не виконувати; чинні контракти — `docs/nextjs/` та `docs/03-architecture.md`.
+
 # Доповнення до етапу UI/БД — пошук населених пунктів
 Прочитай CLAUDE.md, docs/01-product.md, docs/02-design.md, docs/03-architecture.md, design/reference/settlements/SPEC.md та index.html.
 1. Перевір чинну схему БД, існуючі компоненти, стилі і способи пошуку. Спочатку запропонуй мінімальний план інтеграції; не переписуй готовий frontend.

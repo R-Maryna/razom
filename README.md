@@ -44,7 +44,7 @@ npm run dev             # http://localhost:3000
 
 Production-режим локально (після зупинки `npm run dev`): `npm run build && npm run start`. Ці команди не читають `.env.development.local`, тож значення бази задайте в оточенні.
 
-**Міграція на Next.js** триває в гілці `migration/nextjs`: сесія в cookies, каталог і сторінка зустрічі рендеряться на сервері; лишилися перевірки та документація (етап 4). Адресу для canonical і sitemap задає `APP_SITE_URL`, індексацію вмикає `APP_ALLOW_INDEXING=true`.
+Застосунок переведено з Vite на Next.js (гілка `migration/nextjs`, ще не злита в `main`): сесія в cookies, каталог і сторінка зустрічі рендеряться на сервері. Адресу для canonical і sitemap задає `APP_SITE_URL`, індексацію вмикає `APP_ALLOW_INDEXING=true`. Потрібен хостинг із Node-сервером.
 
 ## Перевірки
 
@@ -55,6 +55,7 @@ Production-режим локально (після зупинки `npm run dev`)
 | `npm run build` | production-збірка | ні |
 | `npm run test:e2e` | браузер: гість, доступність, ширини екрана | ні |
 | `npm run test:db`, `npm run db:check` | права доступу, RPC, Storage, видалення акаунта | так |
+| `E2E_PROD=1 npm run test:auth` | те саме проти production-збірки | так |
 | `npm run test:auth` | браузер: реєстрація, зустрічі, пошук, видалення | так |
 
 Перед першими браузерними тестами: `npx playwright install chromium`. Тести з базою потребують імпортованого довідника. CI виконує перевірки, яким база не потрібна.

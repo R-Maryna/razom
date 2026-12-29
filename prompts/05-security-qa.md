@@ -1,3 +1,5 @@
+> **Superseded.** Промпт написаний для Vite-версії й уже відпрацьований. Повторно не виконувати; чинні контракти — `docs/nextjs/` та `docs/03-architecture.md`.
+
 # Етап 5 — безпека й готовність до пілоту
 Перевір docs/06-test-plan.md і acceptance criteria. Виконай негативні тести без UI через API. Не довіряй браузеру як єдиному захисту.
 - Перегляд і зміна чужих чернеток, UUID spoofing, direct table writes, переповнення, MIME/oversize, фото іншого власника, помилки upload та очищення orphan files.
