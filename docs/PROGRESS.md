@@ -223,3 +223,11 @@ Supabase CLI 2.121.0 (доступна 3.8.0, не оновлювали), Postgr
 - Міграція `20261228000600_account_moderation.sql`, функція `supabase/functions/delete-account`, кнопка в профілі.
 - Добові ліміти 5 зустрічей і 5 скарг (рішення власниці); модерація — `docs/08-moderation.md`.
 - Результати, NOT RUN та блокери запуску — `docs/09-security-report.md`.
+
+## Інструменти: Supabase CLI (2026-12-29)
+
+Додано `supabase` (точна версія) в devDependencies, щоб `npm run db:*` не залежали від глобального CLI; оновлено 2.121.0 → 3.8.0. У 3.x прапорець `--local` нічого не робить і лише попереджає, тому його прибрано з `db:reset`, `db:types` та README.
+
+Перевірено на локальній базі: `db:reset`, `db:settlements` (29703), `db:seed`, `db:types` (без змін у типах), `db:check`, `test:db` 52/52, lint, typecheck, 92 unit-тести, build, `test:e2e` 16 пройшли і 4 пропущені, `test:auth` 17/17 (перед e2e встановлено Chromium: `npx playwright install chromium`).
+
+Відомо: CLI попереджає, що `auth.email.enable_signup` та `auth.sms.enable_signup` у `config.toml` застарілі й зникнуть у v4; не змінювали. Перший `db:start` після оновлення (із завантаженням образів) не залишив контейнерів, повторний запуск пройшов; причину не встановлено.
