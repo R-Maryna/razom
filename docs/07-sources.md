@@ -1,7 +1,8 @@
 # Офіційні джерела для реалізації
 Звіряти перед вибором версій та командами (API можуть змінюватися).
 - Claude Code: https://code.claude.com/docs/en/how-claude-code-works
-- Vite static deployment: https://vite.dev/guide/static-deploy.html
+- Next.js deploying: https://nextjs.org/docs/app/getting-started/deploying
+- Supabase SSR: https://supabase.com/docs/guides/auth/server-side/advanced-guide
 - Supabase passwordless OTP: https://supabase.com/docs/guides/auth/auth-email-passwordless
 - Supabase signInWithOtp: https://supabase.com/docs/reference/javascript/auth-signinwithotp
 - Email templates: https://supabase.com/docs/guides/auth/auth-email-templates

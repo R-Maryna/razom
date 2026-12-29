@@ -1,7 +1,8 @@
-import { Navigate } from 'react-router';
+'use client';
+
 import { PageFrame } from '@/components/ui/PageFrame';
 import { AuthGate } from '@/features/auth/AuthGate';
-import { useFinishAuth, useReturnTarget, useReturnTo } from '@/features/auth/navigation';
+import { Redirect, useFinishAuth, useReturnTo } from '@/features/auth/navigation';
 import { useAuth } from '@/features/auth/session';
 import { DeleteAccount } from './DeleteAccount';
 import { ProfileForm } from './ProfileForm';
@@ -9,11 +10,10 @@ import { SignOutButton } from './SignOutButton';
 
 export function OnboardingPage({ dialog }: { dialog: boolean }) {
   const returnTo = useReturnTo();
-  const target = useReturnTarget();
   const finish = useFinishAuth();
   const { status, account } = useAuth();
 
-  if (status === 'member') return <Navigate replace {...target(returnTo)} />;
+  if (status === 'member') return <Redirect go={() => finish(returnTo)} />;
 
   return (
     <PageFrame title="Заповніть профіль" dialog={dialog}>

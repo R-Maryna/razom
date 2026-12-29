@@ -1,4 +1,7 @@
-// Імпорт офіційного кодифікатора (КАТОТТГ, .xlsx) у ЛОКАЛЬНУ базу: npm run db:settlements -- [файл.xlsx]
+// Імпорт офіційного кодифікатора (КАТОТТГ, .xlsx).
+//   Локальна база:  npm run db:settlements -- [файл.xlsx]
+//   Хмарна база:    npm run db:settlements -- --remote --project=<ref> [--dry-run]
+// Для хмарної рядок підключення читається лише зі змінної SUPABASE_DB_URL (див. docs/10-deploy.md).
 // Повторний запуск оновлює назви; запуск сервісу (is_launched) і популярні міста не змінює.
 import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
@@ -46,7 +49,43 @@ function rows(path) {
 
 // Колонки: A–E — коди рівнів, F — категорія, G — назва. K — міста зі спеціальним статусом.
 const types = { M: 'city', K: 'city', C: 'village', X: 'settlement', T: 'settlement' };
-const source = process.argv[2] ?? 'data/cities/kodifikator-07-07.xlsx';
+// Невідомий прапорець зупиняє роботу: помилка в «--dry-run» не повинна перетворитися на запис.
+const args = process.argv.slice(2);
+const flags = args.filter((arg) => arg.startsWith('--'));
+const wrong = flags.find((flag) => !/^--(remote|dry-run|project=[a-z0-9]+)$/.test(flag));
+if (wrong) throw new Error(`Невідомий параметр: ${wrong}`);
+const remote = flags.includes('--remote');
+const dryRun = flags.includes('--dry-run');
+const project = flags.find((flag) => flag.startsWith('--project='))?.split('=')[1];
+const source = args.find((arg) => !arg.startsWith('--')) ?? 'data/cities/kodifikator-07-07.xlsx';
+
+/** Параметри psql для хмарної бази. Пароль іде через змінні середовища, не через аргументи. */
+function remoteConnection() {
+  if (!project) throw new Error('Для --remote вкажіть --project=<ref проєкту>');
+  if (!process.env.SUPABASE_DB_URL) throw new Error('Не задано SUPABASE_DB_URL');
+  let url;
+  try {
+    url = new URL(process.env.SUPABASE_DB_URL);
+  } catch {
+    // Без тексту помилки: у ньому був би пароль.
+    throw new Error('SUPABASE_DB_URL — не рядок підключення (спецсимволи в паролі треба кодувати)');
+  }
+  const user = decodeURIComponent(url.username);
+  // Захист від чужої бази: ref має бути в адресі (пряме підключення) або в імені користувача (pooler).
+  if (url.hostname !== `db.${project}.supabase.co` && user !== `postgres.${project}`) {
+    throw new Error(`SUPABASE_DB_URL веде не в проєкт ${project}`);
+  }
+  return {
+    PGHOST: url.hostname,
+    PGPORT: url.port || '5432',
+    PGUSER: user,
+    PGPASSWORD: decodeURIComponent(url.password),
+    PGDATABASE: url.pathname.slice(1) || 'postgres',
+    PGSSLMODE: url.searchParams.get('sslmode') ?? 'require',
+  };
+}
+const connection = remote ? remoteConnection() : null;
+
 const names = new Map();
 const settlements = [];
 for (const row of rows(source)) {
@@ -92,11 +131,33 @@ ${occupied.join('\n')}
 \\.
 update public.settlements s set is_occupied=exists(select 1 from occupied o where o.id=s.id);
 update public.settlements set is_launched=false where is_occupied and is_launched;
-commit;
-analyze public.settlements;
 select 'чинних: ' || count(*) filter (where is_active) || ', нечинних: ' || count(*) filter (where not is_active) || ', окупованих (недоступні для вибору): ' || count(*) filter (where is_occupied) from public.settlements;
+${dryRun ? 'rollback;' : 'commit;\nanalyze public.settlements;'}
 `;
 
-// docker exec у локальний контейнер: віддалена база тут недосяжна.
-const psql = ['exec', '-i', 'supabase_db_razom', 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qtA'];
-console.log(execFileSync('docker', psql, { input: script, encoding: 'utf8', maxBuffer: 1 << 24 }).trim());
+// psql беремо з локального контейнера; для хмарної бази він лише клієнт.
+const psql = [
+  'exec',
+  '-i',
+  ...Object.keys(connection ?? {}).flatMap((name) => ['-e', name]),
+  'supabase_db_razom',
+  'psql',
+  ...(connection ? [] : ['-U', 'postgres', '-d', 'postgres']),
+  '-v',
+  'ON_ERROR_STOP=1',
+  '-qtA',
+];
+try {
+  const output = execFileSync('docker', psql, {
+    input: script,
+    encoding: 'utf8',
+    maxBuffer: 1 << 24,
+    env: { ...process.env, ...connection },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  console.log(`${remote ? `Проєкт ${project}` : 'Локальна база'}${dryRun ? ' (пробний запуск, нічого не записано)' : ''}: ${output.trim()}`);
+} catch (error) {
+  // Лише повідомлення psql: обʼєкт помилки містить увесь скрипт.
+  console.error(String(error.stderr || 'Не вдалося запустити psql: чи працює npm run db:start?').trim());
+  process.exitCode = 1;
+}

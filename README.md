@@ -20,7 +20,7 @@
 
 ## Стек
 
-React, TypeScript (strict), Vite, React Router, TanStack Query, react-hook-form + Zod, звичайний CSS. Supabase: PostgreSQL з RLS та RPC, Auth, Storage, одна Edge Function.
+Next.js (App Router), React, TypeScript (strict), TanStack Query, react-hook-form + Zod, звичайний CSS. Supabase: PostgreSQL з RLS та RPC, Auth, Storage, одна Edge Function.
 
 ## Локальний запуск
 
@@ -32,7 +32,7 @@ npm run db:start        # локальна база; міграції засто
 npm run db:settlements  # довідник населених пунктів із data/
 npm run db:env          # створює .env.development.local з локальними значеннями
 npm run db:seed         # вигадані зустрічі для перегляду (необовʼязково)
-npm run dev             # http://localhost:5173
+npm run dev             # http://localhost:3000
 ```
 
 - Листи з кодом не надсилаються назовні: вони в локальній скриньці http://127.0.0.1:54324.
@@ -41,6 +41,10 @@ npm run dev             # http://localhost:5173
 - `npm run db:reset` **стирає локальну базу**; після нього знову виконайте `db:settlements`.
 
 Без бази `npm run dev` показує демонстраційні зустрічі лише для перегляду. У production-збірку вони не потрапляють.
+
+Production-режим локально (після зупинки `npm run dev`): `npm run build && npm run start`. Ці команди не читають `.env.development.local`, тож значення бази задайте в оточенні.
+
+Застосунок переведено з Vite на Next.js (гілка `migration/nextjs`, ще не злита в `main`): сесія в cookies, каталог і сторінка зустрічі рендеряться на сервері. Адресу для canonical і sitemap задає `APP_SITE_URL`, індексацію вмикає `APP_ALLOW_INDEXING=true`. Потрібен хостинг із Node-сервером.
 
 ## Перевірки
 
@@ -51,6 +55,7 @@ npm run dev             # http://localhost:5173
 | `npm run build` | production-збірка | ні |
 | `npm run test:e2e` | браузер: гість, доступність, ширини екрана | ні |
 | `npm run test:db`, `npm run db:check` | права доступу, RPC, Storage, видалення акаунта | так |
+| `E2E_PROD=1 npm run test:auth` | те саме проти production-збірки | так |
 | `npm run test:auth` | браузер: реєстрація, зустрічі, пошук, видалення | так |
 
 Перед першими браузерними тестами: `npx playwright install chromium`. Тести з базою потребують імпортованого довідника. CI виконує перевірки, яким база не потрібна.
@@ -59,7 +64,8 @@ npm run dev             # http://localhost:5173
 
 | Шлях | Вміст |
 |---|---|
-| `src/app`, `src/components`, `src/lib` | маршрути, спільні елементи, утиліти |
+| `src/app` | маршрути Next.js; `@modal` — вікна поверх сторінки |
+| `src/components`, `src/lib` | спільні елементи, утиліти |
 | `src/features/` | `auth`, `events`, `settlements`, `profile`, `bookmarks` |
 | `supabase/migrations/` | схема, RLS, RPC |
 | `supabase/functions/delete-account/` | видалення акаунта |
@@ -95,5 +101,6 @@ npm run dev             # http://localhost:5173
 | [docs/06-test-plan.md](docs/06-test-plan.md) | план перевірок |
 | [docs/08-moderation.md](docs/08-moderation.md) | модерація |
 | [docs/09-security-report.md](docs/09-security-report.md) | звіт про безпеку та блокери |
+| [docs/10-deploy.md](docs/10-deploy.md) | розгортання staging і відкат |
 
-Наступний етап — staging: [prompts/06-deploy.md](prompts/06-deploy.md).
+Наступний етап — staging за [docs/10-deploy.md](docs/10-deploy.md).

@@ -4,9 +4,12 @@
 На email-етапі `supabase.auth.signInWithOtp({email, options: {shouldCreateUser: isRegister}})`. Для входу `false`, для реєстрації `true`. UI не має розкривати наявність акаунта незнайомцю; нейтральне повідомлення про надсилання/перевірку. OTP-шаблони Supabase: і Confirm signup, і Magic link/OTP містять {{ .Token }}. Верифікація `supabase.auth.verifyOtp({email, token, type:'email'})`; перевірити точний API встановленої версії. Екран 6 цифр, автозаповнення one-time-code, paste цілого коду, повторне надсилання з таймером відповідно до лімітів, недійсний/прострочений код, редагування адреси. OTP не логувати.
 Після сесії перевірити профіль і актуальну згоду; онбординг, якщо відсутні. `complete_profile` атомарно записує ім'я, місто та підтвердження версій. Не довіряти самозаявленій сесії чи user_metadata для авторизації.
 
+### Сесія в Next.js
+Cookies через `@supabase/ssr`: `src/lib/supabase/{client,server,proxy}.ts`, `src/proxy.ts`. Вони не HttpOnly (браузер сам звертається до бази), `Secure` — коли `NEXT_PUBLIC_APP_URL` починається з https. Відповіді сторінок — `Cache-Control: private, no-store`. Обмін PKCE-коду виконує route handler `/auth/callback`; адреса повернення після входу — лише дозволений внутрішній шлях. Деталі: `docs/nextjs/AUTH-SSR.md`.
+
 ### Налаштування
 - Local/staging окремі, Auth Confirm Email увімкнено. Налаштувати SMTP на production-домен; default SMTP має обмеження для зовнішніх користувачів. Не вбудовувати SMTP credentials у frontend.
-- Site URL production https://join.in.ua, точні redirect URLs (https://join.in.ua/auth/callback, http://localhost:5173/auth/callback для відповідного dev-проєкту). У production не дозволяти довільні wildcard.
+- Site URL production https://join.in.ua, точні redirect URLs (https://join.in.ua/auth/callback, http://localhost:3000/auth/callback для відповідного dev-проєкту). У production не дозволяти довільні wildcard.
 - Перш ніж надсилати реальним користувачам, перевірити SPF/DKIM/DMARC із провайдером, тестові доставки і spam, rate limits, CAPTCHA/anti-abuse за потреби. Назва відправника «Разом». Не купувати SMTP чи змінювати DNS без погодження.
 - Google OAuth: окремий Google Cloud OAuth client, consent branding, redirect URI з Supabase Dashboard, Client ID/secret у Supabase, login `signInWithOAuth({provider:'google', options:{redirectTo: appUrl+'/auth/callback'}})`; callback та PKCE/flow перевірити з поточною версією, не зберігати OAuth secret у client. Google button показувати тільки якщо реально налаштовано.
 - Sign out; профіль, зміна email через Auth із підтвердженням; видалення акаунта з недавнім підтвердженням та погодженою політикою. Не прив'язувати облікові записи вручну за email.

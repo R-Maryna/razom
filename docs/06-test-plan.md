@@ -27,5 +27,13 @@
 - [ ] Review усіх SECURITY DEFINER функцій, explicit grants, search_path, RLS, Security Advisor; тест із anon і двома auth users; SQL у реальній локальній БД.
 - [ ] Заборонити remote destructive commands; release staging success, backup/restore, rollback, production policy docs.
 
+## Next.js
+- [ ] Прямі адреси, перезавантаження, назад/вперед, 404 зі статусом 404; вікна поверх сторінки.
+- [ ] Cookies: прострочена й зіпсована сесія, дві незалежні сесії, вихід; `Cache-Control: private, no-store`.
+- [ ] Перший HTML з даними, metadata, `robots.txt`, `sitemap.xml`, noindex до `APP_ALLOW_INDEXING=true`.
+- [ ] Секретів немає в `.next/static`; чиста копія репозиторію проходить lint, typecheck, test, build.
+
+Порядок (послідовно): `npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run test:db && npm run db:check && npm run test:auth && E2E_PROD=1 npm run test:auth && npm run build`. `E2E_PROD=1` проганяє браузерні тести входу проти production-збірки.
+
 ## Формат результату
 Claude має подати таблицю: сценарій, середовище, фактичний результат, доказ (команда/скрін/тест), обмеження. Якщо не виконано — NOT RUN, не PASS. Публічно запускати лише після виконання блокерів.

@@ -1,32 +1,35 @@
 # Архітектура і контракти
 
 ## Вибір стеку
-- Vite + React + TypeScript strict, npm, Git. React Router для сторінок, TanStack Query для серверного стану, react-hook-form + Zod для валідації.
-- Supabase JS client (public publishable key); PostgreSQL/RLS, Auth, Storage. Edge Functions для привілейованих операцій, наприклад видалення акаунта. Відокремлений проєкт від AquaAtlas.
-- Статичний frontend на join.in.ua; перевірити, чи хостинг підтримує HTTPS та SPA fallback. Без доступу до хостингу не обирати серверні команди. SEO: SPA проста, але перед масштабуванням оцінити пререндеринг/SSR, sitemap і метатеги подій.
-- Node LTS сумісний із поточною Vite. Зафіксувати версії npm lockfile, ESLint/Prettier за потреби, Vitest, React Testing Library, Playwright, axe-core.
-- Не додавати Redux, сервер Express або Docker для frontend. Docker потрібен лише якщо обрано локальний Supabase CLI; на Mac Eco Mode — запускати локальний stack на час тесту, зупиняти після.
+- Next.js App Router (стандартний Node-сервер, без static export і Vercel-залежностей) + React + TypeScript strict, npm з lockfile, Git. Маршрути — файли в `src/app`; TanStack Query для клієнтського серверного стану, react-hook-form + Zod для валідації.
+- Supabase (`@supabase/supabase-js`, `@supabase/ssr`, лише public publishable key); PostgreSQL/RLS, Auth, Storage. Edge Functions для привілейованих операцій (видалення акаунта). Відокремлений проєкт від AquaAtlas.
+- Сесія — у cookies. `src/proxy.ts` оновлює її перед рендером; `getSession()` не є доказом прав, proxy не є єдиним захистом: права перевіряють RLS і RPC.
+- Хостинг має підтримувати HTTPS і постійний Node-процес. Статичного хостингу замало; SPA fallback не потрібен.
+- Перевірки: ESLint, `next typegen` + `tsc`, Vitest + Testing Library, Playwright, axe-core. Vite лишився лише як залежність Vitest.
+- Не додавати Redux чи сервер Express. Docker потрібен лише для локального Supabase; на Mac Eco Mode — запускати на час тесту, зупиняти після.
 
-## Пропонована структура src
+## Структура src
 ```
 src/
-  app/                 router, providers, AppLayout, ErrorBoundary
-  components/ui/       Button, Dialog, Input, Select, Toast, Skeleton
-  features/auth/      AuthProvider, OTP, OAuth callback, setup, guard
-  features/events/    api, schemas, filters, list, details, form, EventCard
-  features/profile/   profile, consent, settings
-  features/bookmarks/ guest merge, authenticated CRUD
-  features/safety/    report, block
-  lib/                supabase, date/time, image compression, errors
-  styles/             tokens.css, global.css
-  assets/             approved hero/logo assets
-  types/              database.generated.ts
-  tests/
+  app/            маршрути, layout, providers; @modal — вікна поверх сторінки (parallel + intercepting routes)
+  proxy.ts        оновлення сесії, Cache-Control: private, no-store
+  components/     Button, Dialog, Input, Toast та інші спільні елементи
+  features/       auth, events, settlements, profile, bookmarks
+  lib/            supabase/{client,server,proxy,public}, navigation, env, site, dates
+  styles/         tokens.css, global.css
+  assets/         банер і логотип
+  tests/          налаштування unit-тестів
+  types/          database.generated.ts
 ```
-Не створюй новий Vite проєкт поверх файлів архіву. Створи тимчасовий scaffold у підпапці, перенеси лише потрібні файли до кореня, видали лише власний тимчасовий scaffold. Альтернативно frontend/ з усіма командами всередині, задокументувати вибір.
+
+## Межа сервера й клієнта
+- Root layout і сторінки — Server Components; `'use client'` лише там, де потрібні hooks, форми чи API браузера.
+- Головна й `/events/:id` отримують публічні дані на сервері анонімним клієнтом без cookies і передають їх TanStack Query. Особисті дані читає браузер під RLS; у серверному HTML їх немає.
+- Нічого не кешується між запитами. Після мутації: оновлення TanStack Query та `router.refresh()`.
+- Фото зустрічей — звичайний `<img>` (оптимізатор Next тримав би копії видалених фото в кеші).
 
 ## Роути
-/ — каталог; /events/:id — деталі та deep link; /events/new — створення (guard); /events/:id/edit — редагування власної; /saved — збережені; /my-events — участь і організація; /login та /register (або route-backed dialog); /auth/callback — OAuth; /onboarding — профіль/згоди; /profile — налаштування; /terms, /privacy, /safety, /contact — документи/довіра; 404. Усі внутрішні returnTo — лише відносні allowlisted routes, не зовнішні URL. Не сподіватися тільки на frontend guard.
+/ — каталог; /events/:id — деталі та deep link; /events/new — створення (guard); /events/:id/edit — редагування власної; /saved — збережені; /my-events — участь і організація; /login та /register (або route-backed dialog); /auth/callback — route handler (PKCE), помилки — /auth/error; /onboarding — профіль/згоди; /profile — налаштування; /terms, /privacy, /safety, /contact — документи/довіра; 404; також /robots.txt і /sitemap.xml. Усі внутрішні returnTo — лише відносні allowlisted routes, не зовнішні URL. Не сподіватися тільки на frontend guard.
 
 ## БД
 Схема в supabase/migrations/. 

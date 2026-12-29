@@ -1,14 +1,16 @@
+'use client';
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate, useLocation } from 'react-router';
 import { z } from 'zod';
 import { PageFrame } from '@/components/ui/PageFrame';
 import { env } from '@/lib/env';
+import { PageLink, useGo } from '@/lib/navigation';
 import { writeReturnTo } from './oauthReturn';
 import { messageFor } from './authApi';
 import { TextField } from './fields';
-import { useFinishAuth, useReturnTarget, useReturnTo } from './navigation';
+import { Redirect, useFinishAuth, useReturnTo } from './navigation';
 import { OtpStep } from './OtpStep';
 import { useAuth } from './session';
 
@@ -32,17 +34,16 @@ export interface Draft {
 
 export function AuthPage({ mode, dialog }: { mode: 'login' | 'register'; dialog: boolean }) {
   const returnTo = useReturnTo();
-  const location = useLocation();
   const finish = useFinishAuth();
-  const target = useReturnTarget();
+  const go = useGo();
   const { status } = useAuth();
   const [draft, setDraft] = useState<Draft | null>(null);
   const title = mode === 'register' ? 'Реєстрація' : 'Вхід';
 
   // Уже увійшли (не під час введення коду — тоді перехід робить OtpStep).
-  if (!draft && status === 'member') return <Navigate replace {...target(returnTo)} />;
+  if (!draft && status === 'member') return <Redirect go={() => finish(returnTo)} />;
   if (!draft && status === 'incomplete') {
-    return <Navigate to={`/onboarding?returnTo=${encodeURIComponent(returnTo)}`} replace state={location.state as unknown} />;
+    return <Redirect go={() => go(`/onboarding?returnTo=${encodeURIComponent(returnTo)}`, { replace: true })} />;
   }
 
   return (
@@ -54,16 +55,14 @@ export function AuthPage({ mode, dialog }: { mode: 'login' | 'register'; dialog:
           <p>{reasons(returnTo)}</p>
           <nav className="auth-tabs" aria-label="Вхід або реєстрація">
             {tabs.map((tab) => (
-              <Link
+              <PageLink
                 key={tab.id}
-                to={`/${tab.id}?returnTo=${encodeURIComponent(returnTo)}`}
-                state={location.state as unknown}
+                href={`/${tab.id}?returnTo=${encodeURIComponent(returnTo)}`}
                 replace
-                preventScrollReset
                 aria-current={mode === tab.id ? 'page' : undefined}
               >
                 {tab.name}
-              </Link>
+              </PageLink>
             ))}
           </nav>
           <EmailForm key={mode} register={mode === 'register'} onSent={setDraft} />

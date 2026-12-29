@@ -1,40 +1,49 @@
+'use client';
+
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import heroImage from '@/assets/hero.webp';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
 import { whenOptions, type When } from '@/lib/dates';
 import { useSettlementsApi } from '@/features/settlements/api';
 import { SettlementAutocomplete } from '@/features/settlements/SettlementAutocomplete';
 import { PILOT, type Settlement } from '@/features/settlements/types';
+import { usePageSearchParams } from '@/lib/navigation';
 import { plural } from '@/lib/plural';
 import { categories, findCategory } from './catalog';
 import { CreateEventLink } from './CreateEventLink';
 import { EventCard } from './EventCard';
 import { useBlocked, useUpcomingEvents } from './eventsContext';
+import { settlementKey } from './keys';
 import { defaultFilters, filterEvents, readFilters, writeFilters, type Filters } from './filters';
 
 export const PAGE_SIZE = 12;
 
 export function CatalogPage() {
-  const [params, setParams] = useSearchParams();
+  const params = usePageSearchParams();
   const filters = readFilters(params);
+  const router = useRouter();
   const events = useUpcomingEvents();
-  const update = (patch: Partial<Filters>) =>
-    setParams(writeFilters({ ...filters, ...patch }), { preventScrollReset: true });
+  const update = (patch: Partial<Filters>) => {
+    const query = writeFilters({ ...filters, ...patch }).toString();
+    // Саме router.push: після history.pushState вікна над фільтром перезавантажували б сторінку.
+    router.push(query ? `/?${query}` : '/', { scroll: false });
+  };
   const settlement = useSelectedSettlement(filters.place);
   const select = (next: Settlement) => update({ place: next.id });
 
   return (
     <div className="side-layout">
-      <title>Разом — зустрічі у вашому місті</title>
       <aside className="side">
         <h2 id="side-categories">Що цікавить?</h2>
         <Categories className="category-tiles" selected={filters.category} onSelect={(category) => update({ category })} />
         <div className="side-note">
           <h2>Мої зустрічі</h2>
           <p>Зустрічі, на які ви записалися.</p>
-          <Link className="btn" to="/my-events">
+          <Link className="btn" href="/my-events">
             Відкрити
           </Link>
         </div>
@@ -47,7 +56,13 @@ export function CatalogPage() {
             <p>Знайди компанію для того, що любиш. У твоєму місті.</p>
             <CreateEventLink className="btn yellow" />
           </div>
-          <img className="hero-photo" src={heroImage} alt="Люди різного віку спілкуються за кавою" />
+          <Image
+            className="hero-photo"
+            src={heroImage}
+            alt="Люди різного віку спілкуються за кавою"
+            sizes="(max-width: 740px) 100vw, 46vw"
+            preload
+          />
         </section>
         <SearchForm filters={filters} settlement={settlement} onChange={update} />
         <Categories
@@ -70,7 +85,7 @@ export function CatalogPage() {
 /** Типове місто відоме одразу; інше читаємо з довідника. Невідомий код замінюємо типовим. */
 function useSelectedSettlement(id: string): Settlement | null {
   const api = useSettlementsApi();
-  const chosen = useQuery({ queryKey: ['settlements', 'byId', id], queryFn: () => api.byId(id), enabled: id !== PILOT.id });
+  const chosen = useQuery({ queryKey: settlementKey(id), queryFn: () => api.byId(id), enabled: id !== PILOT.id });
   if (id === PILOT.id) return PILOT;
   return chosen.isPending ? null : chosen.data?.is_active ? chosen.data : PILOT;
 }

@@ -1,3 +1,6 @@
+/** Для useSyncExternalStore: значення зі сховища читаємо один раз після гідрації. */
+export const noSubscribe = () => () => {};
+
 /** localStorage лише для зручностей пристрою; недоступне сховище не ламає сторінку. */
 export function readStored(key: string): unknown {
   try {

@@ -1,0 +1,7 @@
+# Етап 1 — Next.js, маршрути та UI
+Тільки після затвердження 00-audit. Прочитай docs/nextjs/*, онови чинний CLAUDE.md за CLAUDE-UPDATE.md, видали суперечності старого стеку.
+1. Використай погоджену migration/nextjs гілку без втрати local work. Не змінюй main/origin. Dirty worktree — запитай.
+2. Встанови сумісні стабільні Next/React/React DOM та eslint-config-next, TypeScript; npm lockfile; не запускай create-next-app поверх проєкту. Next config без static export; scripts dev=next dev, build=next build, start=next start, lint=eslint ., typecheck=next typegen && tsc --noEmit якщо версія підтримує. Адаптуй unit/e2e, tsconfig, aliases, .gitignore. Не видаляй Vite dependency, потрібну Vitest.
+3. Мігруй маршрути за реальною route map. Next Link/navigation; не редизайн. Root layout server, html lang=uk, чинні CSS/tokens/fonts/logo/assets. Providers мінімальні client wrappers. Збережи форми, діалоги, каталог, categories cards, hero, saved/my events, auth gating UX, accessibility. 
+4. Перевір hydration: browser APIs лише client/effect, query/params за версією, asset imports; 404/error/loading boundaries. Збережи URL filters. SSR-несумісність — невелика client boundary. Auth/data behavior має бути чесно позначений як перехідний.
+5. Dev, lint, typecheck, unit tests, build/start з локальним config, deep links, reload, 320/390/1440px. Screenshot comparison якщо браузер доступний. PROGRESS.md, actual status. Не видаляй legacy working files до успішної заміни. Зупинись.

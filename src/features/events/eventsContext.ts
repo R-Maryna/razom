@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useState } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/features/auth/session';
 import { defaultEventsApi, type EventsApi } from './api';
 import { eventMessage } from './errors';
+import { eventKeys } from './keys';
 
 export const EventsApiContext = createContext<EventsApi>(defaultEventsApi);
 export const useEventsApi = () => useContext(EventsApiContext);
@@ -13,13 +15,19 @@ const useViewer = () => useAuth().user?.id ?? 'guest';
 
 export function useUpcomingEvents() {
   const api = useEventsApi();
-  return useQuery({ queryKey: ['events', 'upcoming'], queryFn: () => api.listUpcoming() });
+  return useQuery({ queryKey: eventKeys.upcoming, queryFn: () => api.listUpcoming() });
 }
 
 export function useEvent(id: string) {
   const api = useEventsApi();
   const viewer = useViewer();
-  return useQuery({ queryKey: ['events', 'detail', id, viewer], queryFn: () => api.getById(id) });
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: eventKeys.detail(id, viewer),
+    queryFn: () => api.getById(id),
+    // Поки читаємо від імені людини, не ховаємо вже показані публічні дані. Чужі особисті сюди не потрапляють.
+    placeholderData: () => client.getQueryData<Awaited<ReturnType<EventsApi['getById']>>>(eventKeys.detail(id, 'guest')) ?? undefined,
+  });
 }
 
 export function useEventsByIds(ids: string[]) {
@@ -51,6 +59,7 @@ export function useRefresh() {
 
 export function useAction() {
   const refresh = useRefresh();
+  const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const run = useCallback(
@@ -59,6 +68,8 @@ export function useAction() {
       try {
         await action();
         await refresh();
+        // Серверна частина сторінки (metadata, перший набір даних) теж не повинна лишитися старою.
+        router.refresh();
         if (success) toast(success);
         return true;
       } catch (error) {
@@ -69,7 +80,7 @@ export function useAction() {
         setBusy(false);
       }
     },
-    [refresh, toast],
+    [refresh, router, toast],
   );
   return { run, busy };
 }

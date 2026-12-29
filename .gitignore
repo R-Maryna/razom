@@ -10,3 +10,5 @@ test-results/
 supabase/.temp/
 supabase/.branches/
 .claude/settings.local.json
+.next/
+next-env.d.ts

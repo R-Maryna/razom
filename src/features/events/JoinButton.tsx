@@ -1,6 +1,7 @@
-import { Link, useLocation } from 'react-router';
+import Link from 'next/link';
 import { ConfirmButton } from '@/components/ui/ConfirmButton';
 import { useEntryPath, useMember } from '@/features/auth/session';
+import { usePage } from '@/lib/navigation';
 import { useAction, useEventsApi } from './eventsContext';
 import { joinLabels, joinState } from './joinState';
 import type { EventSummary } from './types';
@@ -12,11 +13,10 @@ import type { EventSummary } from './types';
 export function JoinButton({ event, inDetails = false }: { event: EventSummary; inDetails?: boolean }) {
   const member = useMember();
   const entry = useEntryPath();
-  const location = useLocation();
+  const { modalOpen } = usePage();
   const api = useEventsApi();
   const { run, busy } = useAction();
   const state = joinState(event, member, new Date());
-  const background = (location.state as { background?: unknown } | null)?.background ?? location;
 
   if (state !== 'open') {
     return (
@@ -38,14 +38,16 @@ export function JoinButton({ event, inDetails = false }: { event: EventSummary; 
   }
   if (!member) {
     return (
-      <Link className="btn" to={entry(`/events/${event.id}`)} state={{ background }} replace={inDetails} preventScrollReset>
+      <Link className="btn" href={entry(`/events/${event.id}`)} replace={inDetails && modalOpen} scroll={false}
+        // З окремої сторінки зустрічі заздалегідь завантажений маршрут змушує Next перезавантажити сторінку замість вікна.
+        prefetch={false}>
         {joinLabels.open}
       </Link>
     );
   }
   if (!inDetails) {
     return (
-      <Link className="btn" to={`/events/${event.id}`} state={{ background }} preventScrollReset>
+      <Link className="btn" href={`/events/${event.id}`} scroll={false}>
         {joinLabels.open}
       </Link>
     );

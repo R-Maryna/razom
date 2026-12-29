@@ -1,0 +1,119 @@
+# Розгортання staging та production
+
+Спершу все проходиться на **staging**. Production — тільки після списку блокерів у `09-security-report.md` і окремого рішення власниці.
+
+**Стан:** інструкція ще не виконувалася в хмарі. Локально перевірено: міграції на порожній базі, імпорт довідника у «віддаленому» режимі, функція видалення, production-збірка Next.js і `next start`. Хостинг, HTTPS і reverse proxy не перевірені.
+
+## 0. Що потрібно мати
+
+| Що | Для чого |
+|---|---|
+| Окремий **порожній** проєкт Supabase (регіон ЄС), не AquaAtlas | база, вхід, фото |
+| **Project ref** (є в адресі панелі) і пароль бази | команди нижче |
+| Служба SMTP та доступ до DNS домену | листи з кодом |
+| Хостинг з HTTPS і **постійним Node-процесом** (Node 24 LTS або 26), наприклад для `staging.join.in.ua` | сайт |
+| Docker і `npm run db:start` на вашому комп'ютері | імпорт бере `psql` із локального контейнера |
+
+Паролі та секретні ключі не записуйте у файли проєкту й не надсилайте в чат.
+
+## 1. База
+
+```bash
+supabase login
+supabase link --project-ref <REF>
+supabase migration list --linked      # у новому проєкті праворуч порожньо
+supabase db push --linked --dry-run   # лише показує, що буде застосовано
+supabase db push --linked
+```
+
+Якщо в проєкті вже є таблиці чи чужі міграції, **зупиніться**: ці міграції розраховані на новий проєкт. `supabase db reset` для хмарної бази не запускати.
+
+Не виконуйте `supabase config push`: `supabase/config.toml` містить локальні адреси й налаштування.
+
+## 2. Довідник населених пунктів
+
+У панелі: **Connect → Session pooler** (пряме підключення працює лише по IPv6). Підставте пароль; спецсимволи в ньому треба кодувати (`@` → `%40`, `#` → `%23`).
+
+```bash
+read -rs "SUPABASE_DB_URL?Рядок підключення: " && export SUPABASE_DB_URL   # не потрапляє в історію
+npm run db:settlements -- --remote --project=<REF> --dry-run   # перевірка, без запису
+npm run db:settlements -- --remote --project=<REF>
+unset SUPABASE_DB_URL
+```
+
+Очікується: `чинних: 29703, нечинних: 0, окупованих: 4011`. Скрипт не почне роботу, якщо рядок веде не в `<REF>`. Повторний запуск безпечний.
+
+## 3. Серверна функція
+
+```bash
+supabase functions deploy delete-account --project-ref <REF>
+```
+
+Ключі вона отримує від Supabase сама, додавати секрети не потрібно.
+
+## 4. Вхід і пошта (панель → Authentication)
+
+- **URL Configuration:** Site URL — `https://staging.join.in.ua`; Redirect URLs — `https://staging.join.in.ua/auth/callback`.
+- **Email:** увімкнене підтвердження пошти; код із **6 цифр**, діє 1 годину.
+- **Email Templates:** у «Confirm signup» і «Magic Link» — вміст `templates/otp-email.html`, тема «Код підтвердження — Разом».
+- **SMTP Settings:** дані вашої служби; для домену налаштуйте SPF, DKIM і DMARC за її інструкцією.
+- **Rate Limits:** після власного SMTP типовий ліміт — 30 листів на годину; за потреби підніміть.
+- **Google:** лишається вимкненим.
+
+Без власного SMTP вбудована пошта Supabase пише **лише членам команди проєкту**, 2 листи на годину: запросити тестувальників не вийде.
+
+## 5. Збірка
+
+Застосунок — Node-сервер Next.js. Звичайного «статичного» хостингу (лише файли) **недостатньо**. Перед вибором перевірте, чи тариф дозволяє запускати Node-застосунок; хостинг обирає власниця.
+
+На сервері (або там, де збираєте) створіть `.env.production.local` — Git його ігнорує:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<REF>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+NEXT_PUBLIC_APP_URL=https://staging.join.in.ua
+NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=false
+APP_SITE_URL=https://staging.join.in.ua
+APP_ALLOW_INDEXING=false
+```
+
+```bash
+npm ci
+npm run lint && npm run typecheck && npm test
+npm run build
+```
+
+`NEXT_PUBLIC_*` вбудовуються в збірку: після зміни зберіть заново, staging-збірку не переносьте на production. `APP_ALLOW_INDEXING=true` — лише для production після погодження. `node_modules` і `.next` з Mac на Linux-сервер не копіюйте: збирайте на тій самій системі, де запускаєте.
+
+## 6. Запуск і хостинг
+
+```bash
+npm run start -- -H 127.0.0.1 -p 3000
+```
+
+- Процес має перезапускатися після збою та перезавантаження (засіб залежить від хостингу).
+- Перед ним — reverse proxy з HTTPS і перенаправленням HTTP → HTTPS, який передає `Host` та `X-Forwarded-Proto`.
+- Не кешуйте сторінки на proxy чи CDN: застосунок віддає `Cache-Control: private, no-store`. Кешувати можна `/_next/static/`.
+- SPA fallback і `.htaccess` із перенаправленням на `index.html` не потрібні.
+- Бажані заголовки (застосунок їх ще не додає): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'none'`.
+
+## 7. Перевірка staging
+
+- [ ] Головна, `/events/<id>`, `/profile` відкриваються напряму й після оновлення; неіснуюча адреса дає 404.
+- [ ] У відповідях є `noindex`; cookies сесії мають `Secure`.
+- [ ] Реєстрація на сторонню адресу: лист прийшов, код приймається, не в спамі.
+- [ ] Пошук «Рівне»; окупованих міст у виборі немає.
+- [ ] Двоє людей: створення з фото, запис, відмова, редагування, скасування.
+- [ ] Шоста зустріч за добу відхиляється.
+- [ ] Видалення тестового акаунта разом із фото.
+- [ ] Скарга з'являється в черзі (`08-moderation.md`), приховування працює.
+- [ ] У панелі: Security Advisor без критичних зауважень; **Database → Cron Jobs** містить `razom-purge-reports`.
+- [ ] Телефон (Android та iPhone), Safari, VoiceOver.
+
+Демодані (`db:seed`) у хмару не завантажуються.
+
+## 8. Відкат
+
+- **Сайт:** кожен випуск збирайте в окрему теку; відкат — запустити процес із попередньої. Інший спосіб: `git checkout <попередній коміт>`, `npm ci`, `npm run build`, перезапуск.
+- **База:** міграції лише вперед. Помилку виправляє нова міграція; для production перед `db push` зробіть резервну копію.
+- **Функція:** `git checkout <коміт> -- supabase/functions` і повторний `functions deploy`.
