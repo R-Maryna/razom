@@ -63,7 +63,7 @@ export function EventDetails({ id, dialog }: { id: string; dialog: boolean }) {
       {event.status === 'draft' && <p className="notice">Чернетка: її бачите лише ви.</p>}
       {event.status === 'hidden' && <p className="notice">Зустріч приховано модератором.</p>}
       <p>
-        <strong>{formatStart(event.startsAt, new Date(), 'long')}</strong>
+        <strong suppressHydrationWarning>{formatStart(event.startsAt, new Date(), 'long')}</strong>
       </p>
       <p>
         <span aria-hidden="true">⌖ </span>

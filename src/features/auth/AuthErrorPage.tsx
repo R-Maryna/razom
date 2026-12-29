@@ -6,7 +6,6 @@ import { PageLink } from '@/lib/navigation';
 export function AuthErrorPage() {
   return (
     <div className="panel">
-      <title>Завершення входу — Разом</title>
       <h1>Завершення входу</h1>
       <div role="alert">
         <p>Увійти не вдалося або вхід скасовано.</p>

@@ -23,7 +23,8 @@ export function EventCard({ event, showCity = false }: { event: EventSummary; sh
         </button>
       </div>
       <div className="event-body">
-        <p className="event-date">
+        {/* Назви днів у Node і браузері можуть трохи різнитися. */}
+        <p className="event-date" suppressHydrationWarning>
           {event.status === 'draft' && 'Чернетка · '}
           {formatStart(event.startsAt, new Date())}
         </p>

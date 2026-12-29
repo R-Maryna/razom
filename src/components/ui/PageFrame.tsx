@@ -11,7 +11,6 @@ export function PageFrame({ title, dialog, children }: { title: string; dialog: 
   if (dialog) return <RouteDialog title={title}>{children}</RouteDialog>;
   return (
     <div className="panel">
-      <title>{`${title} — Разом`}</title>
       <h1>{title}</h1>
       {children}
     </div>

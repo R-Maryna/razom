@@ -1,20 +1,24 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import heroImage from '@/assets/hero.webp';
+import { indexingAllowed, SITE_DESCRIPTION, SITE_TITLE, siteUrl } from '@/lib/site';
 import '@/styles/global.css';
 import '@/styles/components.css';
 import '@/styles/settlements.css';
 import '@/styles/responsive.css';
 import { Providers } from './providers';
 
-// Жодна сторінка не кешується: далі тут зʼявиться сесія в cookies.
+// Жодна сторінка не кешується: сесія в cookies, а дані живі.
 export const dynamic = 'force-dynamic';
 
 export function generateMetadata(): Metadata {
   return {
-    description: 'Життя цікавіше разом. Знайди компанію для того, що любиш. У твоєму місті.',
+    metadataBase: siteUrl(),
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     icons: { icon: 'data:,' },
-    // Індексація лише за явним дозволом: локальні та пробні версії в пошук не потрапляють.
-    robots: process.env.APP_ALLOW_INDEXING === 'true' ? undefined : { index: false, follow: false },
+    openGraph: { type: 'website', siteName: 'Разом', locale: 'uk_UA', images: [heroImage.src] },
+    robots: indexingAllowed() ? undefined : { index: false, follow: false },
   };
 }
 

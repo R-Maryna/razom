@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { SETTLEMENT_COLUMNS, toSettlement } from '@/features/settlements/api';
+import { SETTLEMENT_COLUMNS, toSettlement } from '@/features/settlements/supabaseSettlementsApi';
 import type { Database } from '@/types/database.generated';
 import type { EventInput, EventsApi } from './api';
 import { EventsFailure, toFailure } from './errors';

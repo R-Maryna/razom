@@ -27,6 +27,7 @@ afterEach(() => {
 
 vi.mock('next/navigation', async () => (await import('./fakeRouter')).navigationMock);
 vi.mock('next/link', async () => ({ default: (await import('./fakeRouter')).Link }));
+vi.mock('next/image', async () => ({ default: (await import('./fakeRouter')).Image }));
 vi.mock('@/lib/hardNavigate', async () => {
   const { navigate } = await import('./fakeRouter');
   return { hardNavigate: (url: string, replace = false) => navigate(url, { replace, hard: true }) };

@@ -74,3 +74,7 @@ export function Link({ href, replace, scroll, onClick, children, ...props }: Com
     </a>
   );
 }
+
+export function Image({ src, alt, preload, ...props }: Omit<ComponentProps<'img'>, 'src'> & { src: string | { src: string }; preload?: boolean }) {
+  return <img {...props} data-preload={preload || undefined} alt={alt} src={typeof src === 'string' ? src : src.src} />;
+}

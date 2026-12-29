@@ -22,7 +22,6 @@ export function MyEventsPage() {
 
   return (
     <>
-      <title>Мої зустрічі — Разом</title>
       <h1>Мої зустрічі</h1>
       {process.env.NODE_ENV !== 'production' && previewing && !member && <p className="notice">Демоперегляд екрана: ви не увійшли, дані вигадані.</p>}
       {viewer ? <MyEvents member={viewer} /> : <AuthGate reason="Увійдіть, щоб переглянути свої зустрічі." returnTo="/my-events" />}

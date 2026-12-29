@@ -14,7 +14,6 @@ export function ProfilePage() {
 
   return (
     <div className="panel">
-      <title>Профіль — Разом</title>
       <h1>Профіль</h1>
       {status === 'member' && account && user ? (
         <>

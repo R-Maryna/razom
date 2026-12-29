@@ -14,7 +14,6 @@ export function SavedPage() {
 
   return (
     <>
-      <title>Збережені зустрічі — Разом</title>
       <h1>Збережені зустрічі</h1>
       {!member && <p className="muted">Без входу збережені зустрічі лишаються тільки на цьому пристрої.</p>}
       {localCount > 0 && (

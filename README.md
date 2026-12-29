@@ -44,7 +44,7 @@ npm run dev             # http://localhost:3000
 
 Production-режим локально (після зупинки `npm run dev`): `npm run build && npm run start`. Ці команди не читають `.env.development.local`, тож значення бази задайте в оточенні.
 
-**Міграція на Next.js** триває в гілці `migration/nextjs`: сесія вже в cookies (SSR), а дані поки завантажуються в браузері.
+**Міграція на Next.js** триває в гілці `migration/nextjs`: сесія в cookies, каталог і сторінка зустрічі рендеряться на сервері; лишилися перевірки та документація (етап 4). Адресу для canonical і sitemap задає `APP_SITE_URL`, індексацію вмикає `APP_ALLOW_INDEXING=true`.
 
 ## Перевірки
 
