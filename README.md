@@ -44,7 +44,7 @@ npm run dev             # http://localhost:3000
 
 Production-режим локально (після зупинки `npm run dev`): `npm run build && npm run start`. Ці команди не читають `.env.development.local`, тож значення бази задайте в оточенні.
 
-Застосунок переведено з Vite на Next.js (гілка `migration/nextjs`, ще не злита в `main`): сесія в cookies, каталог і сторінка зустрічі рендеряться на сервері. Адресу для canonical і sitemap задає `APP_SITE_URL`, індексацію вмикає `APP_ALLOW_INDEXING=true`. Потрібен хостинг із Node-сервером.
+Застосунок переведено з Vite на Next.js: сесія в cookies, каталог і сторінка зустрічі рендеряться на сервері. Адресу для canonical і sitemap задає `APP_SITE_URL`, індексацію вмикає `APP_ALLOW_INDEXING=true`. Потрібен хостинг із Node-сервером.
 
 ## Перевірки
 

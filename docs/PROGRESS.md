@@ -348,3 +348,5 @@ lint, typecheck, unit 108, e2e 16 (+4 пропущені), `test:auth` 24, DB 52
 
 ### TODO перед запуском
 Хостинг із Node, SSL/DNS, production-адреса, SMTP та Google OAuth, умови й політика приватності, модерація, блокери з `09-security-report.md`, користувацькі тести в Рівному.
+
+**Злиття:** за погодженням власниці гілку `migration/nextjs` злито в `main` локально (2026-12-29); після злиття lint, typecheck, unit і build — PASS.
