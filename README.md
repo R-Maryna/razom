@@ -95,5 +95,6 @@ npm run dev             # http://localhost:5173
 | [docs/06-test-plan.md](docs/06-test-plan.md) | план перевірок |
 | [docs/08-moderation.md](docs/08-moderation.md) | модерація |
 | [docs/09-security-report.md](docs/09-security-report.md) | звіт про безпеку та блокери |
+| [docs/10-deploy.md](docs/10-deploy.md) | розгортання staging і відкат |
 
-Наступний етап — staging: [prompts/06-deploy.md](prompts/06-deploy.md).
+Наступний етап — staging за [docs/10-deploy.md](docs/10-deploy.md).

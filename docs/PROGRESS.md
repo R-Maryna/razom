@@ -223,3 +223,11 @@ Supabase CLI 2.121.0 (доступна 3.8.0, не оновлювали), Postgr
 - Міграція `20261228000600_account_moderation.sql`, функція `supabase/functions/delete-account`, кнопка в профілі.
 - Добові ліміти 5 зустрічей і 5 скарг (рішення власниці); модерація — `docs/08-moderation.md`.
 - Результати, NOT RUN та блокери запуску — `docs/09-security-report.md`.
+
+## Етап 6 — підготовка staging (2026-12-28)
+У хмарі нічого не змінювалося; чекає на погодження та коміт.
+- `docs/10-deploy.md`: база, довідник, функція, пошта, збірка, хостинг, перевірка, відкат.
+- `npm run db:settlements -- --remote --project=<ref> [--dry-run]`: перевірено на тимчасовій локальній базі.
+- `delete-account` читає новий `SUPABASE_SECRET_KEYS` (локально — запасний старий ключ).
+- `VITE_NOINDEX=true` додає `noindex` для staging.
+- Перевірки: unit 92, DB 52, `test:auth` 17, lint, typecheck, build — PASS.

@@ -1,4 +1,4 @@
-// Видалення власного акаунта. Ключ service_role є лише тут, на сервері.
+// Видалення власного акаунта. Секретний ключ є лише тут, на сервері.
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
 /** Наскільки свіжим має бути вхід кодом чи через Google. */
@@ -12,6 +12,13 @@ const cors = {
 const reply = (status: number, code: string) =>
   new Response(JSON.stringify({ code }), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+/** Новий секретний ключ; старий service_role лишається для локального стека (його припиняють у 2027). */
+function secretKey(): string {
+  const keys = Deno.env.get('SUPABASE_SECRET_KEYS');
+  const current = keys ? (JSON.parse(keys) as Record<string, string>)['default'] : undefined;
+  return current ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+}
+
 function signedInRecently(token: string): boolean {
   // Підпис уже перевірив getUser; тут лише читаємо час входу.
   const payload = token.split('.')[1]!.replaceAll('-', '+').replaceAll('_', '/');
@@ -24,7 +31,7 @@ Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (request.method !== 'POST') return reply(405, 'METHOD');
 
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const token = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '';
