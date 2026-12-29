@@ -55,12 +55,25 @@ supabase functions deploy delete-account --project-ref <REF>
 
 - **URL Configuration:** Site URL — `https://staging.join.in.ua`; Redirect URLs — `https://staging.join.in.ua/auth/callback`.
 - **Email:** увімкнене підтвердження пошти; код із **6 цифр**, діє 1 годину.
+- На безкоштовному плані нові проєкти [не можуть редагувати шаблони листів без власного SMTP](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier), тому спершу налаштуйте SMTP.
 - **Email Templates:** у «Confirm signup» і «Magic Link» — вміст `templates/otp-email.html`, тема «Код підтвердження — Разом».
 - **SMTP Settings:** дані вашої служби; для домену налаштуйте SPF, DKIM і DMARC за її інструкцією.
 - **Rate Limits:** після власного SMTP типовий ліміт — 30 листів на годину; за потреби підніміть.
 - **Google:** лишається вимкненим.
 
 Без власного SMTP вбудована пошта Supabase пише **лише членам команди проєкту**, 2 листи на годину: запросити тестувальників не вийде.
+
+## Тестовий запуск на Vercel
+
+Замість розділів 5–6, якщо обрано Vercel. План Hobby — лише для некомерційного використання. Спершу виконайте розділи 1–3.
+
+1. [vercel.com](https://vercel.com) → увійти через GitHub → **Add New → Project** → імпортувати репозиторій, гілка `main`. Framework — Next.js, команди збірки не змінювати.
+2. **Environment Variables:** шість змінних із розділу 5. Замість `staging.join.in.ua` — адреса проєкту `https://<назва>.vercel.app`; `APP_ALLOW_INDEXING=false`. Secret і `service_role` ключі не додавати.
+3. **Deploy.** Якщо видана адреса інша, виправте `NEXT_PUBLIC_APP_URL` та `APP_SITE_URL` і зробіть **Redeploy**.
+4. **Settings → Functions → Function Regions:** найближчий до бази (регіон видно в панелі Supabase; для `eu-west-1` — Дублін, `dub1`); потім **Redeploy**.
+5. У Supabase (розділ 4) Site URL — адреса Vercel, Redirect URL — `<адреса>/auth/callback`.
+
+Кожен push у `main` оновлює сайт. Адреси preview-збірок у Redirect URLs не входять, тож вхід на них не працюватиме.
 
 ## 5. Збірка
 

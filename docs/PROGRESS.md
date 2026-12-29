@@ -350,3 +350,10 @@ lint, typecheck, unit 108, e2e 16 (+4 пропущені), `test:auth` 24, DB 52
 Хостинг із Node, SSL/DNS, production-адреса, SMTP та Google OAuth, умови й політика приватності, модерація, блокери з `09-security-report.md`, користувацькі тести в Рівному.
 
 **Злиття:** за погодженням власниці гілку `migration/nextjs` злито в `main` локально (2026-12-29); після злиття lint, typecheck, unit і build — PASS.
+
+## Тестовий запуск на Vercel (2026-12-29)
+Власниця розгорнула `main` на https://razom.vercel.app (Vercel Hobby, регіон `dub1`), хмарна база Supabase — `eu-west-1`.
+
+Перевірено ззовні: сторінки відповідають, 404 працює, noindex, canonical і `NEXT_PUBLIC_APP_URL` правильні, пошук населених пунктів працює, секретних ключів у коді сайту немає, функція видалення відповідає.
+
+**NOT RUN:** вхід за кодом (потрібен SMTP), створення зустрічей і фото в хмарі, видалення акаунта, Security Advisor, чекліст staging із `10-deploy.md`.
