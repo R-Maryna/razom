@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { useMember, type Member } from '@/features/auth/session';
 import { usePageSearchParams } from '@/lib/navigation';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase/client';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
 import { EventCard } from './EventCard';
 import { useEventsByIds } from './eventsContext';

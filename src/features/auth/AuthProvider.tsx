@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase/client';
 import type { AuthApi } from './authApi';
 import { AuthContext, type AuthStatus } from './session';
 import { createSupabaseAuthApi, unavailableAuthApi } from './supabaseAuthApi';

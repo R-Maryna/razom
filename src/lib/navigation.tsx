@@ -57,7 +57,7 @@ export function usePageSearchParams(): URLSearchParams {
 function useStandalone() {
   const pathname = usePathname();
   const { modalOpen } = usePage();
-  return !modalOpen && (isFramed(pathname) || pathname === '/auth/callback');
+  return !modalOpen && (isFramed(pathname) || pathname === '/auth/error');
 }
 
 export function useGo() {

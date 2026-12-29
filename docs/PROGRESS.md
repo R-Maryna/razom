@@ -261,3 +261,30 @@ lint, typecheck, unit 92, e2e 16 (+4 пропущені), `test:auth` 17, DB 52,
 
 ### Наступний крок
 Етап 2: `prompts/nextjs/02-auth-ssr.md`.
+
+## Міграція на Next.js — етап 2: Supabase Auth SSR (2026-12-29, гілка migration/nextjs)
+Виконано локально, чекає на погодження та коміт.
+
+### Зроблено
+- `@supabase/ssr` 0.12.7: `src/lib/supabase/{client,server,proxy}.ts`, `src/proxy.ts`. Сесія в cookies замість localStorage; стару прибираємо, увійти треба знову.
+- `/auth/callback` — route handler (PKCE), помилки — `/auth/error`. returnTo для Google — коротка cookie; адреси переходів відносні.
+- Відповіді сторінок: `Cache-Control: private, no-store`; статика кешується.
+- Після виходу й видалення акаунта — `router.refresh()`.
+- `npm run dev` слухає лише localhost.
+- БД, міграції, RPC, налаштування Supabase — без змін.
+
+### Рішення
+- Cookies не HttpOnly: браузер сам звертається до бази (так працює `@supabase/ssr`). Захист від читання скриптами — той самий, що був із localStorage.
+- `Secure` вмикається, коли `NEXT_PUBLIC_APP_URL` починається з https.
+- Серверних guard-сторінок немає: особистих даних у серверному HTML немає, змін через сервер Next теж; права перевіряють RLS і RPC. Профіль і згоду пояснює той самий `AuthGate`.
+
+### Перевірки
+lint, typecheck, unit 102 (із них 10 — callback), e2e 16 (+4 пропущені), `test:auth` 21, DB 52, `db:check`, build — PASS; npm audit 0.
+`test:auth` покриває: дві ізольовані сесії, прострочену й зіпсовану cookie, вихід, стару сесію в localStorage, справжній PKCE-обмін (один раз і лише в тому самому браузері), незавершений профіль.
+
+### Blockers / NOT RUN
+- Google OAuth не налаштований: перевірено callback і PKCE, сам вхід через Google — ні.
+- Справжній SMTP, https і cookie `Secure`, Safari, реальні телефони.
+
+### Наступний крок
+Етап 3: `prompts/nextjs/03-data-seo.md`.

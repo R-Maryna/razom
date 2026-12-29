@@ -5,7 +5,7 @@ import { PageFrame } from '@/components/ui/PageFrame';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { useMember } from '@/features/auth/session';
 import { PageLink } from '@/lib/navigation';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase/client';
 import { EventForm } from './EventForm';
 
 export function CreateEventPage({ dialog }: { dialog: boolean }) {

@@ -9,7 +9,7 @@ import { ToastProvider } from '@/components/ui/ToastProvider';
 import type { AuthApi } from '@/features/auth/authApi';
 import { AuthPage } from '@/features/auth/AuthPage';
 import { AuthProvider } from '@/features/auth/AuthProvider';
-import { CallbackPage } from '@/features/auth/CallbackPage';
+import { AuthErrorPage } from '@/features/auth/AuthErrorPage';
 import type { Member } from '@/features/auth/session';
 import { BookmarksProvider } from '@/features/bookmarks/BookmarksProvider';
 import type { EventsApi } from '@/features/events/api';
@@ -36,7 +36,7 @@ function view(url: string, dialog: boolean): ReactNode {
   if (path === '/saved') return <SavedPage />;
   if (path === '/my-events') return <MyEventsPage />;
   if (path === '/profile') return <ProfilePage />;
-  if (path === '/auth/callback') return <CallbackPage />;
+  if (path === '/auth/error') return <AuthErrorPage />;
   if (path === '/login') return <AuthPage mode="login" dialog={dialog} />;
   if (path === '/register') return <AuthPage mode="register" dialog={dialog} />;
   if (path === '/onboarding') return <OnboardingPage dialog={dialog} />;

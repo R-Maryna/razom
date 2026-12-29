@@ -1,20 +1,11 @@
-import { safeReturnTo } from '@/lib/returnTo';
-
-// Адреса callback має точно збігатися з allowlist, тому returnTo не передаємо в URL.
-const KEY = 'razom.oauthReturnTo';
+/**
+ * Адреса callback має точно збігатися з allowlist, тому returnTo не передаємо в URL,
+ * а кладемо в коротку cookie: її прочитає callback на сервері.
+ */
+export const RETURN_COOKIE = 'razom.oauthReturnTo';
 
 export function writeReturnTo(returnTo: string) {
-  try {
-    sessionStorage.setItem(KEY, returnTo);
-  } catch {
-    // Без сховища після входу відкриється головна.
-  }
-}
-
-export function readReturnTo() {
-  try {
-    return safeReturnTo(sessionStorage.getItem(KEY));
-  } catch {
-    return '/';
-  }
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  // Lax: cookie надсилається, коли Google повертає людину на сайт.
+  document.cookie = `${RETURN_COOKIE}=${encodeURIComponent(returnTo)}; Path=/; Max-Age=600; SameSite=Lax${secure}`;
 }

@@ -45,6 +45,7 @@ export const router = {
   push: (url: string) => navigate(url),
   replace: (url: string) => navigate(url, { replace: true }),
   back,
+  refresh: () => {},
 };
 
 export const navigationMock = {

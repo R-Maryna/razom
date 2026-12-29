@@ -1,3 +1,4 @@
+import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { messageFor } from '@/features/auth/authApi';
@@ -8,6 +9,7 @@ import { usePage } from '@/lib/navigation';
 export function DeleteAccount() {
   const { api, user, signOut } = useAuth();
   const { leave } = usePage();
+  const router = useRouter();
   const toast = useToast();
   const [step, setStep] = useState<'closed' | 'explain' | 'code'>('closed');
   const [code, setCode] = useState('');
@@ -43,6 +45,8 @@ export function DeleteAccount() {
       await api.deleteAccount();
       await leave('/');
       await signOut();
+      // Дані, відрендерені сервером для попередньої сесії, запитуємо наново.
+      router.refresh();
       toast('Акаунт видалено');
     });
   };

@@ -19,7 +19,7 @@
 
 - Next.js App Router (стабільний, версію фіксує lockfile; без canary/beta), React, TypeScript strict, npm з lockfile. TanStack Query лише для клієнтського серверного стану; react-hook-form + Zod. CSS Modules/звичайний CSS із дизайн-токенами. Не додавай UI-фреймворк без потреби. Нові пакети — лише за потреби.
 - Маршрути — файли в src/app; вікна поверх сторінки — src/app/@modal (parallel + intercepting routes); спільна навігація — src/lib/navigation.tsx. Root layout — Server Component; 'use client' лише там, де потрібні hooks, форми чи API браузера. Без window/localStorage під час рендеру.
-- Supabase PostgreSQL + Auth + Storage. Усі зміни даних — через чинні RLS/RPC; перехід фреймворку не змінює схему. Після етапу 2: @supabase/ssr, окремі browser/server клієнти, сесія в cookies, src/proxy.ts; getSession() не доказ прав, proxy не єдиний захист.
+- Supabase PostgreSQL + Auth + Storage. Усі зміни даних — через чинні RLS/RPC; перехід фреймворку не змінює схему. Сесія в cookies (@supabase/ssr): src/lib/supabase/{client,server,proxy}.ts, src/proxy.ts; getSession() не доказ прав, proxy не єдиний захист.
 - Секрети не в NEXT_PUBLIC_*, не в props клієнтських компонентів, не в metadata. Приватні відповіді й Set-Cookie не кешувати. Індексація вимкнена, доки APP_ALLOW_INDEXING не true.
 - Деплой відкладено: стандартний Node-сервер Next (без output: 'export', без Vercel-залежностей). Хостинг, SSL, DNS, production auth — лише за окремою згодою.
 - Міграція: гілка migration/nextjs, виконувати тільки поточний етап prompts/nextjs/; main не чіпати без згоди.

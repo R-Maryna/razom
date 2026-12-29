@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase/client';
 import { EventsFailure } from './errors';
 import { createSupabaseEventsApi } from './supabaseEventsApi';
 import type { EventSummary } from './types';
