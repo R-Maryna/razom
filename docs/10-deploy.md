@@ -51,6 +51,8 @@ supabase functions deploy delete-account --project-ref <REF>
 
 Ключі вона отримує від Supabase сама, додавати секрети не потрібно.
 
+> **Гілка `feature/auth` (вхід паролем) ще не в `main`.** Розділ 4 описує чинний вхід за кодом. Порядок перемикання — `docs/auth/PLAN.md`.
+
 ## 4. Вхід і пошта (панель → Authentication)
 
 - **URL Configuration:** Site URL — `https://staging.join.in.ua`; Redirect URLs — `https://staging.join.in.ua/auth/callback`.

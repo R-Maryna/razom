@@ -8,7 +8,7 @@ export function AuthErrorPage() {
     <div className="panel">
       <h1>Завершення входу</h1>
       <div role="alert">
-        <p>Увійти не вдалося або вхід скасовано.</p>
+        <p>Увійти не вдалося: вхід скасовано або посилання з листа вже використане чи прострочене.</p>
         <PageLink className="text-link" href="/login">
           Спробувати ще раз
         </PageLink>

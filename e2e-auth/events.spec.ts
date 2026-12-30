@@ -64,10 +64,9 @@ test('три людини: створення з фото, запис, гонк�
   await register(phone, 'Богдан', email('b'), url);
   expect(sql(`select participant_count from public.events where id='${id}'`)).toBe('1');
   await register(third, 'Віра', email('c'), url);
-  // Повернення туди, звідки почали: вікно зустрічі поверх відфільтрованого каталогу.
+  // Посилання з листа завантажує сайт наново: повертаємось на сторінку зустрічі, без запису.
   await expect(phone).toHaveURL(url);
-  const sheet = phone.getByRole('dialog', { name: title });
-  await expect(sheet.getByRole('button', { name: 'Підтвердити участь' })).toBeVisible();
+  await expect(phone.getByRole('button', { name: 'Підтвердити участь' })).toBeVisible();
   await accessible(phone);
   // Далі перевіряємо окрему сторінку за прямим посиланням.
   await phone.goto('/saved');

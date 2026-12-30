@@ -1,0 +1,2 @@
+# Етап 2 — Google OAuth
+Реалізуй SSR browser client, signInWithOAuth Google, PKCE callback/exchange, error/cancel, safe redirects, profile completion. Використай approved Google icon/button asset з official branding guidelines. Не custom passwords/identity merge, не Gmail scopes. Провайдер налаштування потребує дозволу/credentials; використовуй лише local or approved test project; не створюй/купуй ресурси без погодження. Перевір local test flow, cookies, account linking, UX; credentials absent = blocked. Lint/typecheck/tests/build, PROGRESS. Stop.

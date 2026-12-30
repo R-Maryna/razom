@@ -4,9 +4,9 @@ import type { Member } from '@/features/auth/session';
 import { fixtureSettlements } from '@/features/settlements/fixtures';
 import { PILOT } from '@/features/settlements/types';
 
-export const testUser: AuthUser = { id: 'u1', email: 'olia@example.test' };
+export const testUser: AuthUser = { id: 'u1', email: 'olia@example.test', hasPassword: true };
 export const policy = { terms: 'v1-draft', privacy: 'v1-draft' };
-export const CODE = '123456';
+export const PASSWORD = 'correct-horse';
 
 export const account = (patch: Partial<Account> = {}): Account => ({
   name: null, settlement: null, complete: false, policy, joinedIds: [], organizedIds: [], ...patch,
@@ -22,12 +22,15 @@ export function fakeAuthApi({ member = null, signedIn = Boolean(member), stored 
       listener = next;
       return () => {};
     },
-    sendCode: vi.fn<AuthApi['sendCode']>(() => Promise.resolve()),
-    verifyCode: vi.fn<AuthApi['verifyCode']>((_email, code) => {
-      if (code !== CODE) return Promise.reject(new AuthFailure('code'));
+    signUp: vi.fn<AuthApi['signUp']>(() => Promise.resolve()),
+    signIn: vi.fn<AuthApi['signIn']>((_email, password) => {
+      if (password !== PASSWORD) return Promise.reject(new AuthFailure('credentials'));
       listener(testUser);
       return Promise.resolve(testUser);
     }),
+    resendConfirmation: vi.fn<AuthApi['resendConfirmation']>(() => Promise.resolve()),
+    requestPasswordReset: vi.fn<AuthApi['requestPasswordReset']>(() => Promise.resolve()),
+    updatePassword: vi.fn<AuthApi['updatePassword']>(() => Promise.resolve()),
     signInWithGoogle: vi.fn<AuthApi['signInWithGoogle']>(() => Promise.resolve()),
     signOut: vi.fn<AuthApi['signOut']>(() => Promise.resolve()),
     deleteAccount: vi.fn<AuthApi['deleteAccount']>(() => Promise.resolve()),
