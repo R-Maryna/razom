@@ -38,15 +38,23 @@ const event = (n: number, extra: Partial<EventSummary> = {}): EventSummary => ({
   status: 'published', ...extra,
 });
 
-async function connect() {
-  const client = new Client({ name: 'test', version: '1' });
+type Answer = { action: 'accept' | 'decline' | 'cancel'; content?: Record<string, boolean> };
+/** З answer застосунок показує форму й відповідає так, як людина. */
+async function connect(answer?: Answer, asked: string[] = []) {
+  const client = new Client({ name: 'test', version: '1' }, { versionNegotiation: { mode: 'auto' }, capabilities: answer ? { elicitation: { form: {} } } : {} });
+  if (answer) {
+    client.setRequestHandler('elicitation/create', (request) => {
+      asked.push(request.params.message);
+      return Promise.resolve(answer);
+    });
+  }
   await client.connect(
     new StreamableHTTPClientTransport(new URL('http://localhost:3000/mcp'), { fetch: (url, init) => POST(new Request(url, init)) }),
   );
   return client;
 }
-async function call(name: string, args: Record<string, unknown> = {}) {
-  const result = await (await connect()).callTool({ name, arguments: args });
+async function call(name: string, args: Record<string, unknown> = {}, answer?: Answer, asked?: string[]) {
+  const result = await (await connect(answer, asked)).callTool({ name, arguments: args });
   return { error: result.isError === true, data: result.structuredContent as Record<string, unknown>, raw: JSON.stringify(result) };
 }
 const ids = (data: Record<string, unknown>) => (data.meetings as { id: string }[]).map((m) => m.id);
@@ -158,7 +166,6 @@ describe('зміни через MCP', () => {
   it.each([
     ['join_meeting', 1, api.join],
     ['leave_meeting', 8, api.leave],
-    ['cancel_meeting', 9, api.cancel],
   ])('%s: спершу питає, змінює лише після confirm', async (tool, n, action) => {
     api.getById.mockResolvedValue(event(n));
     expect((await call(tool, { id: id(n) })).data).toMatchObject({ done: false, meeting: { id: id(n) } });
@@ -182,6 +189,24 @@ describe('зміни через MCP', () => {
     expect(result.error).toBe(true);
     expect(result.raw).toContain(reason);
     expect([api.join, api.leave, api.cancel].some((f) => f.mock.calls.length > 0)).toBe(false);
+  });
+
+  it('cancel_meeting: скасовує лише після згоди людини у формі', async () => {
+    api.getById.mockResolvedValue(event(9));
+    const refusals: Answer[] = [{ action: 'decline' }, { action: 'cancel' }, { action: 'accept', content: { agree: false } }];
+    for (const answer of refusals) expect((await call('cancel_meeting', { id: id(9) }, answer)).data.done).toBe(false);
+    expect(api.cancel).not.toHaveBeenCalled();
+    const asked: string[] = [];
+    expect((await call('cancel_meeting', { id: id(9) }, { action: 'accept', content: { agree: true } }, asked)).data.done).toBe(true);
+    expect(asked).toEqual([expect.stringContaining('«Зустріч 9»')]);
+    expect(api.cancel).toHaveBeenCalledExactlyOnceWith(id(9));
+  });
+
+  it('cancel_meeting: застосунок без форм отримує лише посилання, навіть із confirm', async () => {
+    api.getById.mockResolvedValue(event(9));
+    const result = await call('cancel_meeting', { id: id(9), confirm: true });
+    expect(result.data).toMatchObject({ done: false, next: expect.stringContaining(`/events/${id(9)}`) as string });
+    expect(api.cancel).not.toHaveBeenCalled();
   });
 
   it('не називає помилкою зміну, після якої не вдалося прочитати зустріч', async () => {

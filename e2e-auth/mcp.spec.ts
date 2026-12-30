@@ -98,7 +98,13 @@ test('людина підключає застосунок, він діє від
   const created = await call('create_meeting', { ...mine, confirm: true });
   expect(created.data).toMatchObject({ done: true, meeting: { status: 'organizer', starts_at_kyiv: `${date}T18:30` } });
   const createdId = (created.data.meeting as { id: string }).id;
-  expect((await call('cancel_meeting', { id: createdId, confirm: true })).data).toMatchObject({ meeting: { status: 'cancelled' } });
+  // Скасування підтверджує людина у формі; застосунок без форм отримує лише посилання.
+  expect((await call('cancel_meeting', { id: createdId, confirm: true })).data).toMatchObject({ done: false, meeting: { status: 'organizer' } });
+  const withForms = new Client({ name: 'e2e', version: '1' }, { versionNegotiation: { mode: 'auto' }, capabilities: { elicitation: { form: {} } } });
+  withForms.setRequestHandler('elicitation/create', () => Promise.resolve({ action: 'accept' as const, content: { agree: true } }));
+  await withForms.connect(app.transport());
+  const cancelled = await withForms.callTool({ name: 'cancel_meeting', arguments: { id: createdId } });
+  expect(cancelled.structuredContent).toMatchObject({ done: true, meeting: { status: 'cancelled' } });
 
   await page.goto('/profile');
   // Назву задає застосунок: довга не розширює сторінку (ширина досі 320).
