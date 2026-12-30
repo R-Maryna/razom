@@ -37,10 +37,6 @@ export async function linkFor(request: APIRequestContext, email: string, subject
 export const CONFIRM = 'Підтвердіть пошту — Разом';
 export const RECOVERY = 'Відновлення пароля — Разом';
 
-export async function confirm(page: Page) {
-  await page.getByRole('button', { name: 'Підтвердити', exact: true }).click();
-}
-
 /** Форма реєстрації → лист → кнопка підтвердження. Лишає людину на заповненні профілю. */
 export async function signUp(page: Page, email: string, returnTo = '/') {
   const address = `/register?returnTo=${encodeURIComponent(returnTo)}`;
@@ -49,8 +45,9 @@ export async function signUp(page: Page, email: string, returnTo = '/') {
   const seen = (await mails(page.request, email)).length;
   await page.getByLabel('Електронна пошта').fill(email);
   await page.getByRole('button', { name: 'Зареєструватися', exact: true }).click();
+  // Той самий браузер: підтвердження відбувається без натискань.
   await page.goto(await linkFor(page.request, email, CONFIRM, seen));
-  await confirm(page);
+  await expect(page).not.toHaveURL(/\/auth\/confirm/);
 }
 
 export async function register(page: Page, name: string, email: string, returnTo = '/') {

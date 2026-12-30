@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { anonClient, cleanup, createEvent, createUser, sql } from '../supabase/tests/integration/helpers';
-import { confirm, CONFIRM, linkFor, MAIL, PASSWORD, RECOVERY, register } from './helpers';
+import { CONFIRM, linkFor, MAIL, PASSWORD, RECOVERY, register } from './helpers';
 
 let eventId: string;
 test.beforeAll(async () => {
@@ -32,7 +32,7 @@ async function signIn(page: Page, email: string, value = PASSWORD) {
   await page.getByRole('button', { name: 'Увійти', exact: true }).press('Enter');
 }
 
-test('реєстрація з клавіатури, підтвердження посиланням, сесія, вихід і повторний вхід', async ({ page }) => {
+test('реєстрація з клавіатури, підтвердження посиланням, сесія, вихід і повторний вхід', async ({ page, browser }) => {
   const email = newEmail();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -46,11 +46,11 @@ test('реєстрація з клавіатури, підтвердження �
   await accessible(page);
 
   const link = await linkFor(page.request, email, CONFIRM);
-  // Саме відкриття посилання (як це робить поштовий сканер) його не витрачає.
-  await page.request.get(link);
+  // Сканер, який відкриває посилання без нашої cookie, його не витрачає.
+  await (await browser.newContext()).request.get(new URL(link, page.url()).href);
+  // Той самий браузер: одразу анкета, без другої кнопки.
   await page.goto(link);
-  await accessible(page);
-  await page.getByRole('button', { name: 'Підтвердити', exact: true }).press('Enter');
+  await expect(page).toHaveURL(/\/onboarding/);
 
   // Профіль лише з клавіатури: пошук у довіднику, стрілка, Enter, Tab до підтвердження.
   await page.getByLabel('Ваше імʼя').fill('Олена');
@@ -85,7 +85,7 @@ test('реєстрація з клавіатури, підтвердження �
 
   // Використане посилання вдруге не працює.
   await page.goto(link);
-  await confirm(page);
+  await page.getByRole('button', { name: 'Підтвердити', exact: true }).click();
   await expect(page).toHaveURL('/auth/error');
 
   await page.goto('/login?returnTo=%2Fevents%2Fnew');
@@ -192,6 +192,23 @@ test('чужа реєстрація й покинуте відновлення: 
   await page.getByRole('button', { name: 'Продовжити' }).click();
   await expect(page).toHaveURL('/reset-password');
   expect(await intruderCanSignIn(email)).toBe(false);
+});
+
+test('лист, відкритий на іншому пристрої, чекає на кнопку', async ({ page, browser }) => {
+  const email = newEmail();
+  await page.goto('/register');
+  await page.getByLabel('Електронна пошта').fill(email);
+  await page.getByLabel('Електронна пошта').press('Enter');
+  const link = await linkFor(page.request, email, CONFIRM);
+
+  const phone = await browser.newContext();
+  const other = await phone.newPage();
+  await other.goto(new URL(link, page.url()).href);
+  await accessible(other);
+  await expect(other).toHaveURL(/\/auth\/confirm/);
+  await other.getByRole('button', { name: 'Підтвердити', exact: true }).click();
+  await expect(other.getByLabel('Ваше імʼя')).toBeVisible();
+  await phone.close();
 });
 
 test('видалення акаунта з профілю: пароль, підтвердження, вихід', async ({ page }) => {
