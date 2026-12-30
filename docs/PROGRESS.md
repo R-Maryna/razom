@@ -406,3 +406,11 @@ lint, typecheck, unit 124, e2e 16 (+4 пропущені), DB 52, `db:check`, bu
 
 ## Google та порожнє поле пароля (2026-12-30)
 Власниця налаштувала Google (режим Testing) і підтвердила на тестовому сайті, що вхід працює. Поле пароля у вікні входу отримало `autocomplete="new-password"`, щоб браузер не підставляв збережений пароль (гілка `fix/login-empty-password`). У справжніх браузерах із менеджером паролів ще не перевірено.
+
+## Інструменти: скіл ship-change (2026-12-30)
+- `.claude/skills/ship-change`: шлях зміни від запиту до pull request; `.claude/agents`: рецензенти безпеки, якості та архітектури; `AGENTS.md`: вказівки для агентів. Код застосунку, база й CI без змін.
+- `bash .claude/skills/ship-change/scripts/checks.sh` запускає всі перевірки. Без локального Supabase тести бази та входу позначає `NOT RUN` і не вважає прогін успішним.
+- Конфігурації Playwright приймають необов'язкову `PW_CHROMIUM_PATH` (інший Chromium).
+- `CLAUDE.md`: рядок про деплой відповідає дійсності (Vercel оновлює сайт після злиття в `main`).
+
+Перевірено в Linux-контейнері з локальним Supabase: lint, typecheck, unit 137, build, e2e 16 (+4 пропущені), DB 52, `db:check`, `E2E_PROD=1 test:auth` 31 — PASS. Прогін без Supabase: `NOT RUN`, код завершення 3.

@@ -11,12 +11,14 @@ if (!url || !['127.0.0.1', 'localhost'].includes(new URL(url).hostname)) {
 const baseURL = 'http://localhost:3102';
 // E2E_PROD=1 — ті самі сценарії проти production-збірки (next build && next start).
 const command = process.env.E2E_PROD ? 'npm run build && npm run start -- --port 3102' : 'npm run dev -- --port 3102';
+// Інший Chromium замість завантаженого Playwright, наприклад у хмарному середовищі.
+const launchOptions = { executablePath: process.env.PW_CHROMIUM_PATH || undefined };
 
 export default defineConfig({
   testDir: './e2e-auth',
   reporter: 'list',
   workers: 1,
-  use: { baseURL, locale: 'uk-UA', timezoneId: 'Europe/Kyiv', ...devices['Desktop Chrome'] },
+  use: { baseURL, locale: 'uk-UA', timezoneId: 'Europe/Kyiv', ...devices['Desktop Chrome'], launchOptions },
   webServer: {
     command,
     timeout: 180_000,
