@@ -86,7 +86,8 @@ export function PageLink({ href, replace = false, children, ...props }: PageLink
       </Link>
     );
   }
-  const open = (event: MouseEvent) => {
+  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+    props.onClick?.(event);
     // Нова вкладка тощо — звичайна поведінка браузера.
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();

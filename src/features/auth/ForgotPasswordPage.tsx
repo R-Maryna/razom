@@ -1,14 +1,16 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { PageFrame } from '@/components/ui/PageFrame';
 import { PageLink } from '@/lib/navigation';
 import { messageFor } from './authApi';
 import { CheckEmail } from './CheckEmail';
+import { keepEmail, takeEmail } from './emailPrefill';
 import { TextField } from './fields';
+import { useReturnTo } from './navigation';
 import { emailSchema } from './schemas';
 import { markResetRequested } from './recovery';
 import { useAuth } from './session';
@@ -17,13 +19,21 @@ const schema = z.object({ email: emailSchema });
 
 export function ForgotPasswordPage({ dialog }: { dialog: boolean }) {
   const { api } = useAuth();
+  const returnTo = useReturnTo();
   const [sentTo, setSentTo] = useState('');
   const [failure, setFailure] = useState('');
   const {
     register,
     handleSubmit,
+    setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { email: '' } });
+
+  useEffect(() => {
+    const email = takeEmail();
+    if (email) setValue('email', email);
+  }, [setValue]);
 
   const send = handleSubmit(async ({ email }) => {
     setFailure('');
@@ -58,7 +68,12 @@ export function ForgotPasswordPage({ dialog }: { dialog: boolean }) {
         </form>
       )}
       <p className="auth-foot">
-        <PageLink className="text-link" href="/login" replace>
+        <PageLink
+          className="text-link"
+          href={`/login?returnTo=${encodeURIComponent(returnTo)}`}
+          replace
+          onClick={() => keepEmail(getValues('email').trim())}
+        >
           Назад до входу
         </PageLink>
       </p>

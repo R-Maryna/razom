@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { PageFrame } from '@/components/ui/PageFrame';
@@ -9,6 +9,8 @@ import { env } from '@/lib/env';
 import { PageLink, useGo } from '@/lib/navigation';
 import { AuthFailure, messageFor } from './authApi';
 import { CheckEmail } from './CheckEmail';
+import { takeEmail } from './emailPrefill';
+import { ExistingAccountActions } from './ExistingAccountActions';
 import { PasswordField, TextField } from './fields';
 import { Redirect, useFinishAuth, useReturnTo } from './navigation';
 import { writeReturnTo } from './oauthReturn';
@@ -22,12 +24,28 @@ const reason = (returnTo: string) =>
       ? 'Щоб приєднатися до зустрічі, увійдіть або створіть профіль.'
       : '';
 
-export function AuthPage({ mode, dialog }: { mode: 'login' | 'register'; dialog: boolean }) {
+interface Props {
+  mode: 'login' | 'register';
+  dialog: boolean;
+}
+
+/** 'resend' — повторний лист зі сторінки входу; решта — відповіді на реєстрацію. */
+interface Result {
+  kind: 'sent' | 'exists' | 'resend';
+  email: string;
+}
+
+export function AuthPage(props: Props) {
+  // Перехід між входом і реєстрацією починає екран з нуля.
+  return <AuthScreen key={props.mode} {...props} />;
+}
+
+function AuthScreen({ mode, dialog }: Props) {
   const returnTo = useReturnTo();
   const finish = useFinishAuth();
   const go = useGo();
   const { status, api } = useAuth();
-  const [sentTo, setSentTo] = useState('');
+  const [result, setResult] = useState<Result | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const isRegister = mode === 'register';
   const title = isRegister ? 'Реєстрація' : 'Вхід';
@@ -37,28 +55,61 @@ export function AuthPage({ mode, dialog }: { mode: 'login' | 'register'; dialog:
   if (!signingIn && status === 'member') return <Redirect go={() => finish(returnTo)} />;
   if (!signingIn && status === 'incomplete') return <Redirect go={() => go(onboarding, { replace: true })} />;
 
-  if (sentTo) {
+  const query = `?returnTo=${encodeURIComponent(returnTo)}`;
+  const another = () => setResult(null);
+
+  if (result?.kind === 'exists') {
+    return (
+      <PageFrame title="Ви вже зареєстровані!" dialog={dialog} brand>
+        <div className="auth-form">
+          <p className="auth-intro">Обліковий запис із цією електронною поштою вже існує. Увійдіть, щоб продовжити.</p>
+          <ExistingAccountActions email={result.email} query={query} />
+          <button type="button" className="text-link link-button" onClick={another}>
+            Зареєструватися з іншою поштою
+          </button>
+        </div>
+      </PageFrame>
+    );
+  }
+  if (result?.kind === 'sent') {
     return (
       <PageFrame title="Перевірте пошту" dialog={dialog} brand>
         <CheckEmail
-          email={sentTo}
-          message="Відкрийте лист і натисніть «Підтвердити email», щоб завершити реєстрацію. Якщо акаунт із цією поштою вже є, увійдіть або відновіть пароль."
-          resend={() => api.resendConfirmation(sentTo)}
-          onBack={() => setSentTo('')}
+          email={result.email}
+          message="Ми надіслали лист для підтвердження реєстрації. Відкрийте його й натисніть «Підтвердити email»."
+          resend={() => api.resendConfirmation(result.email)}
+          onBack={another}
+          backLink="Зареєструватися з іншою поштою"
+        />
+        <section className="auth-known" aria-labelledby="auth-known-title">
+          <h2 id="auth-known-title">Листа немає?</h2>
+          <div className="auth-form">
+            <p>Можливо, ви вже реєструвалися з цією поштою. Тоді новий лист не надходить: увійдіть або відновіть пароль.</p>
+            <ExistingAccountActions email={result.email} query={query} />
+          </div>
+        </section>
+      </PageFrame>
+    );
+  }
+  if (result) {
+    return (
+      <PageFrame title="Підтвердьте пошту" dialog={dialog} brand>
+        <CheckEmail
+          email={result.email}
+          message="Вашу пошту ще не підтверджено. Ми надіслали новий лист: відкрийте його й натисніть «Підтвердити email»."
+          resend={() => api.resendConfirmation(result.email)}
+          onBack={another}
         />
       </PageFrame>
     );
   }
-
-  const query = `?returnTo=${encodeURIComponent(returnTo)}`;
   return (
     <PageFrame title={title} dialog={dialog} brand>
       <p className="auth-intro">{reason(returnTo) || (isRegister ? 'Життя цікавіше разом.' : 'Раді вас бачити!')}</p>
       <CredentialsForm
-        key={mode}
         register={isRegister}
         returnTo={returnTo}
-        onSent={setSentTo}
+        onResult={setResult}
         onSigningIn={setSigningIn}
         onSignedIn={(complete) => finish(complete ? returnTo : onboarding)}
       />
@@ -80,23 +131,29 @@ const registerSchema = z.object({ email: emailSchema, password: z.string() });
 interface FormProps {
   register: boolean;
   returnTo: string;
-  onSent: (email: string) => void;
+  onResult: (result: Result) => void;
   onSigningIn: (busy: boolean) => void;
   onSignedIn: (complete: boolean) => void;
 }
 
-function CredentialsForm({ register: isRegister, returnTo, onSent, onSigningIn, onSignedIn }: FormProps) {
+function CredentialsForm({ register: isRegister, returnTo, onResult, onSigningIn, onSignedIn }: FormProps) {
   const { api } = useAuth();
   const [failure, setFailure] = useState<unknown>(null);
   const {
     register,
     handleSubmit,
     getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(isRegister ? registerSchema : loginSchema),
     defaultValues: { email: '', password: '' },
   });
+
+  useEffect(() => {
+    const email = takeEmail();
+    if (email) setValue('email', email);
+  }, [setValue]);
 
   const submit = handleSubmit(async ({ email, password }) => {
     setFailure(null);
@@ -104,8 +161,7 @@ function CredentialsForm({ register: isRegister, returnTo, onSent, onSigningIn, 
       if (isRegister) {
         // Посилання з листа відкриє нову вкладку: куди повернутися, памʼятає cookie.
         writeReturnTo(returnTo, 3600);
-        await api.signUp(email);
-        onSent(email);
+        onResult({ kind: await api.signUp(email), email });
       } else {
         onSigningIn(true);
         const user = await api.signIn(email, password);
@@ -138,7 +194,14 @@ function CredentialsForm({ register: isRegister, returnTo, onSent, onSigningIn, 
         {failure ? messageFor(failure) : ''}
       </p>
       {failure instanceof AuthFailure && failure.kind === 'unconfirmed' && (
-        <button type="button" className="btn outline" onClick={() => void api.resendConfirmation(getValues('email').trim().toLowerCase()).then(() => onSent(getValues('email')), setFailure)}>
+        <button
+          type="button"
+          className="btn outline"
+          onClick={() => {
+            const email = getValues('email').trim().toLowerCase();
+            void api.resendConfirmation(email).then(() => onResult({ kind: 'resend', email }), setFailure);
+          }}
+        >
           Надіслати лист ще раз
         </button>
       )}

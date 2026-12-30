@@ -60,8 +60,11 @@ export interface AuthApi {
   /** undefined — сесію ще перевіряємо; null — гість. */
   initialUser: AuthUser | null | undefined;
   onUserChange: (listener: (user: AuthUser | null) => void) => () => void;
-  /** Відповідь однакова, чи є вже акаунт із цією поштою. */
-  signUp: (email: string) => Promise<void>;
+  /**
+   * 'exists' — лише коли провайдер прямо каже, що пошта зайнята.
+   * 'sent' не означає, що акаунт новий: із підтвердженням пошти Supabase це приховує.
+   */
+  signUp: (email: string) => Promise<'sent' | 'exists'>;
   signIn: (email: string, password: string) => Promise<AuthUser>;
   resendConfirmation: (email: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;

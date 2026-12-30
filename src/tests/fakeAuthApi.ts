@@ -22,7 +22,7 @@ export function fakeAuthApi({ member = null, signedIn = Boolean(member), stored 
       listener = next;
       return () => {};
     },
-    signUp: vi.fn<AuthApi['signUp']>(() => Promise.resolve()),
+    signUp: vi.fn<AuthApi['signUp']>(() => Promise.resolve('sent')),
     signIn: vi.fn<AuthApi['signIn']>((_email, password) => {
       if (password !== PASSWORD) return Promise.reject(new AuthFailure('credentials'));
       listener(testUser);

@@ -43,7 +43,11 @@ describe('реєстрація', () => {
     expect(screen.queryByLabelText('Пароль')).not.toBeInTheDocument();
     await type('Електронна пошта', ' Olena@Example.test ');
     await press('Зареєструватися');
+    // Нейтральний екран: не стверджуємо, що акаунт існує чи що він новий.
     expect(await screen.findByRole('heading', { name: 'Перевірте пошту' })).toBeInTheDocument();
+    expect(screen.queryByText(/Ви вже зареєстровані/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Листа немає?' })).toBeInTheDocument();
+    expect(screen.getByText('olena@example.test')).toBeInTheDocument();
     expect(auth.signUp).toHaveBeenCalledWith('olena@example.test');
   });
 
@@ -57,6 +61,56 @@ describe('реєстрація', () => {
     for (let i = 0; i < RESEND_SECONDS; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
     await press('Надіслати лист ще раз');
     expect(auth.resendConfirmation).toHaveBeenCalledWith('a@example.test');
+  });
+});
+
+describe('пошта вже зайнята', () => {
+  const register = async (auth = fakeAuthApi()) => {
+    renderAt('/register?returnTo=%2Fevents%2Fnew', { auth });
+    await type('Електронна пошта', 'a@example.test');
+    await press('Зареєструватися');
+    return auth;
+  };
+  const exists = () => {
+    const auth = fakeAuthApi();
+    auth.signUp.mockResolvedValue('exists');
+    return register(auth);
+  };
+
+  it('пряма відповідь провайдера: окремий екран, пошта підставляється у вхід', async () => {
+    await exists();
+    expect(await screen.findByRole('heading', { name: 'Ви вже зареєстровані!' })).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Увійти' }));
+    await waitFor(() => expect(screen.getByLabelText('Електронна пошта')).toHaveValue('a@example.test'));
+    expect(screen.getByLabelText('Пароль')).toHaveValue('');
+  });
+
+  it('пошта підставляється й у відновлення пароля', async () => {
+    await exists();
+    await userEvent.click(await screen.findByRole('link', { name: 'Відновити пароль' }));
+    await waitFor(() => expect(screen.getByLabelText('Електронна пошта')).toHaveValue('a@example.test'));
+  });
+
+  it('інша пошта — порожня форма реєстрації', async () => {
+    await exists();
+    await userEvent.click(await screen.findByRole('button', { name: 'Зареєструватися з іншою поштою' }));
+    expect(screen.getByLabelText('Електронна пошта')).toHaveValue('');
+  });
+
+  it('з нейтрального екрана теж можна увійти з підставленою поштою', async () => {
+    await register();
+    await screen.findByRole('heading', { name: 'Перевірте пошту' });
+    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Увійти' }));
+    await waitFor(() => expect(screen.getByLabelText('Електронна пошта')).toHaveValue('a@example.test'));
+  });
+
+  it('помилка мережі лишає форму з поштою й не говорить про акаунт', async () => {
+    const auth = fakeAuthApi();
+    auth.signUp.mockRejectedValueOnce(new AuthFailure('unknown'));
+    await register(auth);
+    expect(await screen.findByText(/Перевірте з’єднання/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Електронна пошта')).toHaveValue('a@example.test');
+    expect(screen.queryByText(/обліковий запис\?|вже зареєстровані/)).not.toBeInTheDocument();
   });
 });
 
