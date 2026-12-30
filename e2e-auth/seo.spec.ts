@@ -48,7 +48,7 @@ test('без помилок гідрації; вікна над відфільт
   await page.getByRole('button', { name: 'Знайти' }).click();
   await expect(page.locator('.count')).toHaveText('1 подія');
   await page.getByRole('banner').getByRole('link', { name: 'Зареєструватися' }).click();
-  await page.getByRole('dialog').getByRole('link', { name: 'Вхід', exact: true }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Увійти', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Вхід' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.count')).toHaveText('1 подія');

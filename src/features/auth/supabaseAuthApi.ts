@@ -3,12 +3,29 @@ import { SETTLEMENT_COLUMNS, toSettlement } from '@/features/settlements/api';
 import type { Database } from '@/types/database.generated';
 import { AuthFailure, type AuthApi, type AuthUser } from './authApi';
 
-const toUser = (user: User): AuthUser => ({ id: user.id, email: user.email ?? '' });
+const toUser = (user: User): AuthUser => ({
+  id: user.id,
+  email: user.email ?? '',
+  hasPassword: Boolean(user.app_metadata.providers?.includes('email')),
+});
 
 function failure(error: AuthError): AuthFailure {
-  if (error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit') return new AuthFailure('rate');
-  if (error.code === 'otp_expired') return new AuthFailure('code');
-  return new AuthFailure('unknown');
+  switch (error.code) {
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return new AuthFailure('rate');
+    case 'invalid_credentials':
+      return new AuthFailure('credentials');
+    case 'email_not_confirmed':
+      return new AuthFailure('unconfirmed');
+    case 'weak_password':
+      return new AuthFailure('weak');
+    case 'same_password':
+      return new AuthFailure('same');
+    default:
+      // Обмеження bcrypt: сервер не має окремого коду помилки.
+      return new AuthFailure(error.message.includes('72 characters') ? 'long' : 'unknown');
+  }
 }
 
 export function createSupabaseAuthApi(client: SupabaseClient<Database>): AuthApi {
@@ -25,16 +42,28 @@ export function createSupabaseAuthApi(client: SupabaseClient<Database>): AuthApi
       const { data } = client.auth.onAuthStateChange((_event, session) => listener(session ? toUser(session.user) : null));
       return () => data.subscription.unsubscribe();
     },
-    async sendCode(email, register) {
-      const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: register } });
-      // Для входу з невідомою адресою відповідаємо так само, щоб не розкривати, чи є акаунт.
-      if (error && !(!register && error.code === 'otp_disabled')) throw failure(error);
+    async signUp(email, password) {
+      const { error } = await client.auth.signUp({ email, password });
+      if (error && error.code !== 'user_already_exists') throw failure(error);
     },
-    async verifyCode(email, token) {
-      const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+    async signIn(email, password) {
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw failure(error);
-      if (!data.user) throw new AuthFailure('unknown');
       return toUser(data.user);
+    },
+    async resendConfirmation(email) {
+      const { error } = await client.auth.resend({ type: 'signup', email });
+      if (error) throw failure(error);
+    },
+    async requestPasswordReset(email) {
+      const { error } = await client.auth.resetPasswordForEmail(email);
+      if (error) throw failure(error);
+    },
+    async updatePassword(password) {
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error.name === 'AuthSessionMissingError' ? new AuthFailure('session') : failure(error);
+      // Хто знав старий пароль, не лишається у вашому акаунті.
+      await client.auth.signOut({ scope: 'others' });
     },
     async signInWithGoogle(redirectTo) {
       const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
@@ -90,8 +119,11 @@ const unavailable = () => Promise.reject(new AuthFailure('unavailable'));
 export const unavailableAuthApi: AuthApi = {
   initialUser: null,
   onUserChange: () => () => {},
-  sendCode: unavailable,
-  verifyCode: unavailable,
+  signUp: unavailable,
+  signIn: unavailable,
+  resendConfirmation: unavailable,
+  requestPasswordReset: unavailable,
+  updatePassword: unavailable,
   signInWithGoogle: unavailable,
   signOut: unavailable,
   deleteAccount: unavailable,

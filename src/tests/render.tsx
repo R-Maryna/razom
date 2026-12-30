@@ -8,6 +8,7 @@ import { placeholders } from '@/app/placeholders';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import type { AuthApi } from '@/features/auth/authApi';
 import { AuthPage } from '@/features/auth/AuthPage';
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { AuthErrorPage } from '@/features/auth/AuthErrorPage';
 import type { Member } from '@/features/auth/session';
@@ -38,6 +39,7 @@ function view(url: string, dialog: boolean): ReactNode {
   if (path === '/profile') return <ProfilePage />;
   if (path === '/auth/error') return <AuthErrorPage />;
   if (path === '/login') return <AuthPage mode="login" dialog={dialog} />;
+  if (path === '/forgot-password') return <ForgotPasswordPage dialog={dialog} />;
   if (path === '/register') return <AuthPage mode="register" dialog={dialog} />;
   if (path === '/onboarding') return <OnboardingPage dialog={dialog} />;
   if (path === '/events/new') return <CreateEventPage dialog={dialog} />;

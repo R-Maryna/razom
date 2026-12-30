@@ -1,11 +1,11 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PILOT } from '@/features/settlements/types';
 import { AuthFailure } from './authApi';
-import { account, CODE, fakeAuthApi, policy } from '@/tests/fakeAuthApi';
+import { account, fakeAuthApi, PASSWORD, policy, testUser } from '@/tests/fakeAuthApi';
 import { renderAt } from '@/tests/render';
-import { RESEND_SECONDS } from './OtpStep';
+import { RESEND_SECONDS } from './CheckEmail';
 
 beforeEach(() => {
   window.scrollTo = vi.fn();
@@ -17,19 +17,10 @@ afterEach(() => {
 const type = (label: string | RegExp, text: string) => userEvent.type(screen.getByLabelText(label), text);
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
-async function fillRegister() {
-  await type('Електронна пошта', ' Olena@Example.test ');
-  await press('Отримати код');
-  return screen.findByLabelText('Код із листа (6 цифр)');
-}
-
-/** Профіль після коду: населений пункт лише зі списку та з явним підтвердженням. */
-async function fillProfile(name: string) {
-  await userEvent.type(await screen.findByLabelText('Ваше імʼя'), name);
-  await userEvent.click(await screen.findByRole('option', { name: /Рівне.*Рівненська/ }));
-  await press('Підтвердити');
-  await userEvent.click(screen.getByLabelText(/Приймаю умови/));
-  await press('Зберегти й продовжити');
+async function signIn(email = 'a@example.test', password = PASSWORD) {
+  await type('Електронна пошта', email);
+  await type('Пароль', password);
+  await press('Увійти');
 }
 
 describe('реєстрація', () => {
@@ -46,76 +37,55 @@ describe('реєстрація', () => {
     expect(auth.saveProfile).not.toHaveBeenCalled();
   });
 
-  it('профіль зберігається за кодом населеного пункту, далі повернення до зустрічі без запису', async () => {
+  it('пароль від 8 символів; після реєстрації — лист, а не вхід', async () => {
     const auth = fakeAuthApi();
-    const router = renderAt('/register?returnTo=%2Fevents%2Fdemo-1', { auth });
-    const code = await fillRegister();
-    expect(auth.sendCode).toHaveBeenCalledWith('olena@example.test', true);
-    expect(code).toHaveFocus();
+    renderAt('/register?returnTo=%2Fevents%2Fnew', { auth });
+    await type('Електронна пошта', ' Olena@Example.test ');
+    await type('Пароль', '1234567');
+    await press('Зареєструватися');
+    expect(await screen.findByText('Щонайменше 8 символів', { selector: '.form-error' })).toBeInTheDocument();
+    expect(auth.signUp).not.toHaveBeenCalled();
 
-    await userEvent.type(code, '000000');
-    await press('Підтвердити');
-    expect(await screen.findByText(/Код неправильний або вже не дійсний/)).toBeInTheDocument();
-    expect(auth.saveProfile).not.toHaveBeenCalled();
-
-    await userEvent.clear(code);
-    await userEvent.click(code);
-    await userEvent.paste(' 123-456 ');
-    expect(code).toHaveValue(CODE);
-    await press('Підтвердити');
-    await fillProfile('Олена');
-
-    expect(await screen.findByRole('button', { name: 'Підтвердити участь' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/events/demo-1');
-    expect(router.state.location.search).toBe('');
-    expect(auth.saveProfile).toHaveBeenCalledWith({ name: 'Олена', settlementId: PILOT.id, policy });
+    await type('Пароль', ' ');
+    await press('Зареєструватися');
+    expect(await screen.findByRole('heading', { name: 'Перевірте пошту' })).toBeInTheDocument();
+    // Пробіл — частина пароля.
+    expect(auth.signUp).toHaveBeenCalledWith('olena@example.test', '1234567 ');
+    expect(screen.queryByText('1234567 ')).not.toBeInTheDocument();
   });
 
-  it('після входу з прямої сторінки зустрічі не відкриває її ще й вікном', async () => {
-    const auth = fakeAuthApi({ stored: account({ name: 'Марія', settlement: PILOT, complete: true }) });
-    renderAt('/events/demo-1', { auth });
-    await userEvent.click(await screen.findByRole('link', { name: 'Приєднатися' }));
-    await type('Електронна пошта', 'm@example.test');
-    await press('Отримати код');
-    await userEvent.type(await screen.findByLabelText('Код із листа (6 цифр)'), CODE);
-    await press('Підтвердити');
-    expect(await screen.findByRole('button', { name: 'Підтвердити участь' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  });
-
-  it('реєстрація з прямої сторінки зустрічі не відкриває її ще й вікном', async () => {
-    renderAt('/events/demo-1', { auth: fakeAuthApi() });
-    await userEvent.click(await screen.findByRole('link', { name: 'Приєднатися' }));
-    await userEvent.type(await fillRegister(), CODE);
-    await press('Підтвердити');
-    await fillProfile('Олена');
-    expect(await screen.findByRole('button', { name: 'Підтвердити участь' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  });
-
-  it('з наявним профілем реєстрація нічого не перезаписує', async () => {
-    const auth = fakeAuthApi({ stored: account({ name: 'Марія', settlement: PILOT, complete: true }) });
+  it('лист можна надіслати повторно після таймера', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const auth = fakeAuthApi();
     renderAt('/register', { auth });
-    await userEvent.type(await fillRegister(), CODE);
-    await press('Підтвердити');
-    expect(await screen.findByRole('link', { name: /Марія/ })).toBeInTheDocument();
-    expect(auth.saveProfile).not.toHaveBeenCalled();
+    await type('Електронна пошта', 'a@example.test');
+    await type('Пароль', PASSWORD);
+    await press('Зареєструватися');
+    expect(await screen.findByRole('button', { name: `Надіслати ще раз через ${RESEND_SECONDS} с` })).toBeDisabled();
+    for (let i = 0; i < RESEND_SECONDS; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
+    await press('Надіслати лист ще раз');
+    expect(auth.resendConfirmation).toHaveBeenCalledWith('a@example.test');
   });
 });
 
-describe('вхід і код', () => {
-  it('не розкриває, чи є акаунт, і веде без профілю на його заповнення', async () => {
+describe('вхід', () => {
+  it('показує пароль на вимогу; помилка не каже, чи є акаунт', async () => {
+    const auth = fakeAuthApi();
+    renderAt('/login', { auth });
+    const password = screen.getByLabelText('Пароль');
+    expect(password).toHaveAttribute('type', 'password');
+    await press('Показати пароль');
+    expect(password).toHaveAttribute('type', 'text');
+    await signIn('a@example.test', 'short');
+    expect(await screen.findByText('Не вдалося увійти. Перевірте дані та спробуйте ще раз.')).toBeInTheDocument();
+    expect(auth.signIn).toHaveBeenCalledWith('a@example.test', 'short');
+  });
+
+  it('без профілю веде на його заповнення, далі повертає до дії', async () => {
     const auth = fakeAuthApi();
     const router = renderAt('/login?returnTo=%2Fevents%2Fnew', { auth });
-    await type('Електронна пошта', 'a@example.test');
-    await press('Отримати код');
-    expect(await screen.findByText(/Якщо адреса зареєстрована/)).toBeInTheDocument();
-    expect(auth.sendCode).toHaveBeenCalledWith('a@example.test', false);
-    await type('Код із листа (6 цифр)', CODE);
-    await press('Підтвердити');
+    await signIn();
     expect(await screen.findByRole('heading', { name: 'Заповніть профіль' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/onboarding');
-
     await type('Ваше імʼя', 'Іван');
     await userEvent.click(await screen.findByRole('option', { name: /Рівне.*Рівненська/ }));
     await press('Підтвердити');
@@ -123,33 +93,44 @@ describe('вхід і код', () => {
     await press('Зберегти й продовжити');
     expect(await screen.findByLabelText('Назва зустрічі')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/events/new');
+    expect(auth.saveProfile).toHaveBeenCalledWith({ name: 'Іван', settlementId: PILOT.id, policy });
   });
 
-  it('повторне надсилання доступне після таймера; пошту можна змінити', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+  it('після входу з прямої сторінки зустрічі не відкриває її ще й вікном', async () => {
+    const auth = fakeAuthApi({ stored: account({ name: 'Марія', settlement: PILOT, complete: true }) });
+    renderAt('/events/demo-1', { auth });
+    await userEvent.click(await screen.findByRole('link', { name: 'Приєднатися' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: 'Увійти' }));
+    await signIn();
+    expect(await screen.findByRole('button', { name: 'Підтвердити участь' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('непідтверджена пошта: можна надіслати лист ще раз', async () => {
     const auth = fakeAuthApi();
+    auth.signIn.mockRejectedValueOnce(new AuthFailure('unconfirmed'));
     renderAt('/login', { auth });
-    await type('Електронна пошта', 'a@example.test');
-    await press('Отримати код');
-    const resend = await screen.findByRole('button', { name: `Надіслати ще раз через ${RESEND_SECONDS} с` });
-    expect(resend).toBeDisabled();
-    for (let i = 0; i < RESEND_SECONDS; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
-    await press('Надіслати ще раз');
-    expect(await screen.findByText('Надіслали новий код.')).toBeInTheDocument();
-    expect(auth.sendCode).toHaveBeenCalledTimes(2);
-    await press('Змінити пошту');
-    expect(screen.getByLabelText('Електронна пошта')).toBeInTheDocument();
+    await signIn();
+    await userEvent.click(await screen.findByRole('button', { name: 'Надіслати лист ще раз' }));
+    expect(auth.resendConfirmation).toHaveBeenCalledWith('a@example.test');
   });
 
   it('зовнішній returnTo ігнорується', async () => {
     const router = renderAt('/login?returnTo=https%3A%2F%2Fevil.example', {
       auth: fakeAuthApi({ stored: account({ name: 'Оля', settlement: PILOT, complete: true }) }),
     });
-    await type('Електронна пошта', 'a@example.test');
-    await press('Отримати код');
-    await userEvent.type(await screen.findByLabelText('Код із листа (6 цифр)'), CODE);
-    await press('Підтвердити');
+    await signIn();
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  });
+
+  it('відновлення пароля відповідає однаково для будь-якої адреси', async () => {
+    const auth = fakeAuthApi();
+    renderAt('/login', { auth });
+    await userEvent.click(screen.getByRole('link', { name: 'Забули пароль?' }));
+    await type('Електронна пошта', 'x@example.test');
+    await press('Надіслати посилання');
+    expect(await screen.findByText(/Якщо для цієї адреси доступне відновлення/)).toBeInTheDocument();
+    expect(auth.requestPasswordReset).toHaveBeenCalledWith('x@example.test');
   });
 
   it('без налаштованого Google кнопки немає', () => {
@@ -200,17 +181,19 @@ describe('видалення акаунта', () => {
     return { auth, router };
   };
 
-  it('без нового коду нічого не видаляється; після нього — вихід на головну', async () => {
+  it('без пароля нічого не видаляється; після нього — вихід на головну', async () => {
     const { auth, router } = await open();
-    expect(auth.sendCode).not.toHaveBeenCalled();
-    await press('Надіслати код на пошту');
-    expect(auth.sendCode).toHaveBeenCalledWith('olia@example.test', false);
     await press('Видалити назавжди');
     expect(auth.deleteAccount).not.toHaveBeenCalled();
-    await type('Код із листа для видалення (6 цифр)', CODE);
+    await type('Ваш пароль', 'wrong-password');
+    await press('Видалити назавжди');
+    expect(await screen.findByText('Пароль неправильний.')).toBeInTheDocument();
+    expect(auth.deleteAccount).not.toHaveBeenCalled();
+    await userEvent.clear(screen.getByLabelText('Ваш пароль'));
+    await type('Ваш пароль', PASSWORD);
     await press('Видалити назавжди');
     expect(await screen.findByText('Акаунт видалено')).toBeInTheDocument();
-    expect(auth.deleteAccount).toHaveBeenCalled();
+    expect(auth.signIn).toHaveBeenLastCalledWith(testUser.email, PASSWORD);
     expect(auth.signOut).toHaveBeenCalled();
     expect(router.state.location.pathname).toBe('/');
   });
@@ -219,8 +202,7 @@ describe('видалення акаунта', () => {
     const auth = fakeAuthApi({ member });
     auth.deleteAccount.mockRejectedValueOnce(new AuthFailure('upcoming'));
     await open(auth);
-    await press('Надіслати код на пошту');
-    await type('Код із листа для видалення (6 цифр)', CODE);
+    await type('Ваш пароль', PASSWORD);
     await press('Видалити назавжди');
     expect(await screen.findByText(/Спершу скасуйте майбутні зустрічі/)).toBeInTheDocument();
     expect(auth.signOut).not.toHaveBeenCalled();

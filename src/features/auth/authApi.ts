@@ -2,7 +2,10 @@ import type { Settlement } from '@/features/settlements/types';
 
 export interface AuthUser {
   id: string;
+  /** Порожній для входу лише за телефоном (буде на етапі 3). */
   email: string;
+  /** Є спосіб входу поштою. Людина лише з Google пароля не має. */
+  hasPassword: boolean;
 }
 
 export interface Policy {
@@ -28,7 +31,7 @@ export interface ProfileInput {
   policy: Policy;
 }
 
-export type AuthFailureKind = 'rate' | 'code' | 'policy' | 'upcoming' | 'reauth' | 'unavailable' | 'unknown';
+export type AuthFailureKind = 'rate' | 'credentials' | 'unconfirmed' | 'weak' | 'long' | 'same' | 'session' | 'policy' | 'upcoming' | 'reauth' | 'unavailable' | 'unknown';
 
 export class AuthFailure extends Error {
   constructor(readonly kind: AuthFailureKind) {
@@ -38,10 +41,15 @@ export class AuthFailure extends Error {
 
 export const authMessages: Record<AuthFailureKind, string> = {
   rate: 'Забагато спроб. Зачекайте хвилину й спробуйте ще раз.',
-  code: 'Код неправильний або вже не дійсний. Перевірте цифри чи надішліть новий.',
+  credentials: 'Не вдалося увійти. Перевірте дані та спробуйте ще раз.',
+  unconfirmed: 'Пошту ще не підтверджено. Відкрийте лист і натисніть «Підтвердити email».',
+  weak: 'Пароль надто простий: щонайменше 8 символів.',
+  long: 'Пароль задовгий: не більше 72 байтів (близько 36 літер кирилицею).',
+  same: 'Новий пароль має відрізнятися від попереднього.',
+  session: 'Посилання вже не дійсне. Запросіть новий лист для відновлення.',
   policy: 'Умови оновилися. Перегляньте їх і підтвердьте згоду ще раз.',
   upcoming: 'Спершу скасуйте майбутні зустрічі, на які вже записалися люди: «Мої зустрічі» → «Я організовую».',
-  reauth: 'Підтвердження застаріло. Надішліть новий код і спробуйте ще раз.',
+  reauth: 'Щоб видалити акаунт, увійдіть ще раз і повторіть.',
   unavailable: 'Вхід зараз не підключено.',
   unknown: 'Не вдалося виконати дію. Перевірте з’єднання та спробуйте ще раз.',
 };
@@ -52,8 +60,13 @@ export interface AuthApi {
   /** undefined — сесію ще перевіряємо; null — гість. */
   initialUser: AuthUser | null | undefined;
   onUserChange: (listener: (user: AuthUser | null) => void) => () => void;
-  sendCode: (email: string, register: boolean) => Promise<void>;
-  verifyCode: (email: string, code: string) => Promise<AuthUser>;
+  /** Відповідь однакова, чи є вже акаунт із цією поштою. */
+  signUp: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<AuthUser>;
+  resendConfirmation: (email: string) => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  /** Лише в сесії відновлення; інші пристрої після цього виходять. */
+  updatePassword: (password: string) => Promise<void>;
   signInWithGoogle: (redirectTo: string) => Promise<void>;
   signOut: () => Promise<void>;
   /** Сервер вимагає щойно підтвердженого входу. */

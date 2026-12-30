@@ -148,9 +148,6 @@
 .upload-btn { display: inline-flex; align-items: center; color: var(--teal-dark); border: 1px solid var(--teal); border-radius: 8px; padding: 9px 12px; min-height: var(--touch-min); background: var(--white); font-weight: 750; cursor: pointer; }
 .upload-btn:focus-within { outline: 3px solid #9a6100; outline-offset: 2px; }
 .remove-photo { min-height: var(--touch-min); padding: 8px 10px; color: var(--teal-dark); font-weight: 650; }
-.auth-tabs { display: flex; background: var(--pale); border-radius: 11px; padding: 5px; gap: 6px; margin: 15px 0; }
-.auth-tabs a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 45px; border-radius: 8px; font-weight: 700; color: var(--muted); text-decoration: none; border: 1px solid transparent; }
-.auth-tabs a[aria-current='page'] { background: var(--white); color: var(--teal-dark); border-color: var(--line); }
 .auth-form { display: flex; flex-direction: column; gap: 14px; }
 .auth-form label { display: flex; flex-direction: column; gap: 6px; font-size: 0.95rem; font-weight: 700; }
 .auth-form label.check { flex-direction: row; align-items: center; gap: 10px; min-height: var(--touch-min); }
@@ -172,3 +169,21 @@ main > h1 ~ .empty { margin-top: 16px; }
 .manage { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 8px; }
 .manage ul { margin: 0; padding-left: 20px; }
 .form select:disabled, .form input[readonly] { background-color: #f1f4f4; color: var(--muted); }
+/* Екрани входу за макетом design/reference/auth. */
+.modal.auth-modal { width: min(440px, calc(100vw - 28px)); }
+.panel.auth-card { max-width: 440px; }
+.auth-logo { justify-content: center; margin-bottom: 12px; }
+.dialog-head .auth-logo { margin: 0; flex: 1; padding-left: 44px; }
+.panel.auth-card > h1, .dialog .auth-title { text-align: center; font-size: 1.75rem; line-height: 1.2; }
+.dialog p.auth-intro, .panel p.auth-intro { text-align: center; margin-block: 6px 14px; }
+.dialog p.auth-foot, .panel p.auth-foot { text-align: center; margin-bottom: 0; }
+.auth-form input:not([type='checkbox']) { min-height: 52px; }
+.auth-form > .btn, .auth-card .stack > .btn, .auth-modal .stack > .btn { min-height: 52px; }
+.password-field { display: flex; flex-direction: column; gap: 6px; }
+.password-box { position: relative; display: flex; align-items: center; }
+.password-box input { width: 100%; padding-right: 54px; }
+.eye { position: absolute; right: 3px; width: 46px; height: 46px; display: grid; place-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--muted); }
+.hint { font-size: 0.875rem; font-weight: 400; color: var(--muted); }
+.auth-form .forgot { align-self: flex-end; margin-block: -6px; }
+.dialog p.or, .panel p.or { display: flex; align-items: center; gap: 14px; margin-block: 4px; font-size: 0.875rem; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }

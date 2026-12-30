@@ -1,0 +1,2 @@
+# Email template drafts
+Для SSR підтвердження і відновлення використовуємо TokenHash посилання, адаптоване до офіційного Supabase SSR pattern та actual trusted SiteURL/redirect allowlist. Фіксований route /auth/confirm, allowlist type=email або recovery. Route має verify OTP hash, очищати sensitive URL, redirect only internal. Якщо обрано інший офіційний PKCE recovery flow — адаптувати шаблон, не комбінувати. Verify preview, scanners/link consumption, resend, expiry та email tracking. No real emails until approved SMTP. 

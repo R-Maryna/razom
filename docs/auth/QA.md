@@ -1,0 +1,10 @@
+# Acceptance — локальні перевірки, до release
+- [ ] Existing Next.js build і auth baseline; audit Git clean/no secrets, local project, no remote migrations.
+- [ ] Email signup min 8 (7 rejected UI+server), довший/passphrase/manager/paste, show/hide, підтвердження за email link, не кодом. Unverified не може create/join; confirmed complete profile once. Same email neutral signup.
+- [ ] Email login success/failure, neutral error, invalid/expired/replayed confirmation, resend throttle; recovery neutral regardless existence, expired/reused link, safe redirect, password mismatch, update via authenticated recovery, старий пароль не працює. Session after reset/signout documented.
+- [ ] Google configured test user, cancel, denied allowlist, PKCE callback/refresh, same verified email identity behavior via Supabase; no custom merge or Gmail permissions. Google official icon.
+- [ ] Phone: +380, spaces/full number paste, E.164 validation, invalid/non-UA if restricted, code paste, invalid/expired/retry/cooldown, shouldCreateUser context, phone-only verified account completes profile + can create/join; no required email. Test numbers disabled prod. CAPTCHA, rates/budget.
+- [ ] RLS: anon/unverified/anonymous/banned/no consent blocked, verified email/phone can complete profile, other users can't read private consents/reports/phone/email; public select no contacts; two sessions, stale cookie, logout/reload, no shared cache or exposure; capacity race regression.
+- [ ] Onboarding name/settlement + terms/privacy; all auth flows return to correct allowlisted initial action; no silent RSVP; account UUID preserved.
+- [ ] UI 320/390/768/1440px, 200% zoom, keyboard/focus, autocomplete, eye accessible label, large controls, Ukrainian copy, logo + Google brand, no tabs or demo nav, error state announced and actionable.
+- [ ] lint/typecheck/unit/E2E/build/start with actual results; unavailable credentials/browser/DB => blocked. Do not claim production ready until SMTP/SMS/OAuth and review done.

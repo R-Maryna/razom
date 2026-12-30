@@ -1,7 +1,7 @@
 // Видалення власного акаунта. Секретний ключ є лише тут, на сервері.
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
-/** Наскільки свіжим має бути вхід кодом чи через Google. */
+/** Наскільки свіжим має бути вхід паролем, посиланням із листа чи через Google. */
 const FRESH_SECONDS = 600;
 const BUCKET = 'event-covers';
 const cors = {
@@ -24,7 +24,7 @@ function signedInRecently(token: string): boolean {
   const payload = token.split('.')[1]!.replaceAll('-', '+').replaceAll('_', '/');
   const claims = JSON.parse(atob(payload)) as { amr?: { method: string; timestamp: number }[] };
   const now = Date.now() / 1000;
-  return Boolean(claims.amr?.some((a) => ['otp', 'oauth', 'magiclink'].includes(a.method) && now - a.timestamp < FRESH_SECONDS));
+  return Boolean(claims.amr?.some((a) => ['password', 'otp', 'oauth', 'magiclink'].includes(a.method) && now - a.timestamp < FRESH_SECONDS));
 }
 
 Deno.serve(async (request) => {

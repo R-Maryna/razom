@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { cleanup, sql } from '../supabase/tests/integration/helpers';
-import { register } from './helpers';
+import { register, PASSWORD } from './helpers';
 
 const registered: string[] = [];
 const newEmail = () => {
@@ -93,8 +93,9 @@ test('PKCE callback: справжній код стає сесією один р
   const email = newEmail();
   await page.goto('/register');
   await page.getByLabel('Електронна пошта').fill(email);
-  await page.getByRole('button', { name: 'Отримати код' }).click();
-  await expect(page.getByLabel('Код із листа (6 цифр)')).toBeVisible();
+  await page.getByLabel('Пароль', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Зареєструватися', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Перевірте пошту' })).toBeVisible();
 
   // Замість Google: посилання підтвердження того самого листа повертає код PKCE.
   const token = sql(`select t.token_hash from auth.one_time_tokens t join auth.users u on u.id=t.user_id where u.email='${email}' limit 1`);

@@ -1,8 +1,15 @@
 # Auth, OTP, Google, фото
 
-## Email OTP
-На email-етапі `supabase.auth.signInWithOtp({email, options: {shouldCreateUser: isRegister}})`. Для входу `false`, для реєстрації `true`. UI не має розкривати наявність акаунта незнайомцю; нейтральне повідомлення про надсилання/перевірку. OTP-шаблони Supabase: і Confirm signup, і Magic link/OTP містять {{ .Token }}. Верифікація `supabase.auth.verifyOtp({email, token, type:'email'})`; перевірити точний API встановленої версії. Екран 6 цифр, автозаповнення one-time-code, paste цілого коду, повторне надсилання з таймером відповідно до лімітів, недійсний/прострочений код, редагування адреси. OTP не логувати.
-Після сесії перевірити профіль і актуальну згоду; онбординг, якщо відсутні. `complete_profile` атомарно записує ім'я, місто та підтвердження версій. Не довіряти самозаявленій сесії чи user_metadata для авторизації.
+## Email і пароль
+Вхід `signInWithPassword`, реєстрація `signUp` (пароль від 8 символів), підтвердження пошти посиланням. Email OTP в інтерфейсі скасовано (API Supabase його технічно приймає).
+
+- Листи (`templates/auth/`) ведуть на `/auth/confirm?token_hash=…&type=email|recovery`. Token витрачається лише кнопкою (POST на `/auth/confirm/verify`), тож поштові сканери його не псують. POST приймається тільки з нашого сайту.
+- Відновлення: `/forgot-password` → лист → `/reset-password`. Позначка `razom.recovery` (10 хв) — захист інтерфейсу; у Supabase увімкнути `secure_password_change`. Після зміни пароля інші сесії завершуються.
+- Відповіді реєстрації та відновлення не розкривають, чи є акаунт.
+- Видалення акаунта вимагає повторного пароля (для Google — повторного входу).
+- Підтверджуючи пошту, людина вводить пароль, і чинним стає саме він: так чужа реєстрація на цю адресу не дає доступу. Не прибирати це поле. План — `docs/auth/PLAN.md`.
+
+Після сесії перевірити профіль і чинну згоду; `complete_profile` атомарно записує ім'я, населений пункт і версії.
 
 ### Сесія в Next.js
 Cookies через `@supabase/ssr`: `src/lib/supabase/{client,server,proxy}.ts`, `src/proxy.ts`. Вони не HttpOnly (браузер сам звертається до бази), `Secure` — коли `NEXT_PUBLIC_APP_URL` починається з https. Відповіді сторінок — `Cache-Control: private, no-store`. Обмін PKCE-коду виконує route handler `/auth/callback`; адреса повернення після входу — лише дозволений внутрішній шлях. Деталі: `docs/nextjs/AUTH-SSR.md`.
