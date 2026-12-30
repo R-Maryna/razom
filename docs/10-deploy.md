@@ -51,14 +51,12 @@ supabase functions deploy delete-account --project-ref <REF>
 
 Ключі вона отримує від Supabase сама, додавати секрети не потрібно.
 
-> **Гілка `feature/auth` (вхід паролем) ще не в `main`.** Розділ 4 описує чинний вхід за кодом. Порядок перемикання — `docs/auth/PLAN.md`.
-
 ## 4. Вхід і пошта (панель → Authentication)
 
 - **URL Configuration:** Site URL — `https://staging.join.in.ua`; Redirect URLs — `https://staging.join.in.ua/auth/callback`.
-- **Email:** увімкнене підтвердження пошти; код із **6 цифр**, діє 1 годину.
+- **Email:** увімкнене підтвердження пошти, пароль щонайменше 8 символів, **Secure password change** увімкнене. **Phone → Confirm phone** увімкнене: тоді реєстрація не розкриває, чи зайнята пошта.
 - На безкоштовному плані нові проєкти [не можуть редагувати шаблони листів без власного SMTP](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier), тому спершу налаштуйте SMTP.
-- **Email Templates:** у «Confirm signup» і «Magic Link» — вміст `templates/otp-email.html`, тема «Код підтвердження — Разом».
+- **Email Templates:** «Confirm signup» — `templates/auth/confirm-signup.html`, «Reset password» — `templates/auth/reset-password.html`.
 - **SMTP Settings:** дані вашої служби; для домену налаштуйте SPF, DKIM і DMARC за її інструкцією.
 - **Rate Limits:** після власного SMTP типовий ліміт — 30 листів на годину; за потреби підніміть.
 - **Google:** лишається вимкненим.

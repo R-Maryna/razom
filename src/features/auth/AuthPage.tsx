@@ -181,7 +181,8 @@ function CredentialsForm({ register: isRegister, returnTo, onResult, onSigningIn
         <p className="demo-note">Ми надішлемо лист для підтвердження. Пароль і решту даних ви задасте після цього.</p>
       ) : (
         <>
-          <PasswordField label="Пароль" {...register('password')} error={errors.password?.message} autoComplete="current-password" />
+          {/* new-password, щоб браузер не підставляв збережений пароль у вікно входу (рішення власниці). */}
+          <PasswordField label="Пароль" {...register('password')} error={errors.password?.message} autoComplete="new-password" />
           <PageLink className="text-link forgot" href="/forgot-password" replace>
             Забули пароль?
           </PageLink>
