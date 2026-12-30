@@ -22,6 +22,7 @@ import { EventsApiContext } from '@/features/events/eventsContext';
 import { fixtureEventsApi } from '@/features/events/fixtures/fixtureEventsApi';
 import { MyEventsPage } from '@/features/events/MyEventsPage';
 import { SavedPage } from '@/features/events/SavedPage';
+import { ConsentPage } from '@/features/connections/ConsentPage';
 import { OnboardingPage } from '@/features/profile/OnboardingPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { SettlementsApiContext, type SettlementsApi } from '@/features/settlements/api';
@@ -36,6 +37,7 @@ function view(url: string, dialog: boolean): ReactNode {
   if (path === '/') return <CatalogPage />;
   if (path === '/saved') return <SavedPage />;
   if (path === '/my-events') return <MyEventsPage />;
+  if (path === '/oauth/consent') return <ConsentPage />;
   if (path === '/profile') return <ProfilePage />;
   if (path === '/auth/error') return <AuthErrorPage />;
   if (path === '/login') return <AuthPage mode="login" dialog={dialog} />;

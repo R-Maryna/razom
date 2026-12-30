@@ -29,7 +29,7 @@ src/
 - Фото зустрічей — звичайний `<img>` (оптимізатор Next тримав би копії видалених фото в кеші).
 
 ## Роути
-/ — каталог; /events/:id — деталі та deep link; /events/new — створення (guard); /events/:id/edit — редагування власної; /saved — збережені; /my-events — участь і організація; /login та /register (або route-backed dialog); /auth/callback — route handler (PKCE), помилки — /auth/error; /onboarding — профіль/згоди; /profile — налаштування; /terms, /privacy, /safety, /contact — документи/довіра; 404; також /robots.txt і /sitemap.xml. Усі внутрішні returnTo — лише відносні allowlisted routes, не зовнішні URL. Не сподіватися тільки на frontend guard.
+/ — каталог; /events/:id — деталі та deep link; /events/new — створення (guard); /events/:id/edit — редагування власної; /saved — збережені; /my-events — участь і організація; /login та /register (або route-backed dialog); /auth/callback — route handler (PKCE), помилки — /auth/error; /onboarding — профіль/згоди; /profile — налаштування; /terms, /privacy, /safety, /contact — документи/довіра; /oauth/consent — згода на доступ застосунку ШІ, /mcp — його адреса (docs/11-mcp.md); 404; також /robots.txt і /sitemap.xml. Усі внутрішні returnTo — лише відносні allowlisted routes, не зовнішні URL. Не сподіватися тільки на frontend guard.
 
 ## БД
 Схема в supabase/migrations/. 

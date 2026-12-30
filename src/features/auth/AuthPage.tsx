@@ -22,7 +22,9 @@ const reason = (returnTo: string) =>
     ? 'Щоб створити зустріч, потрібно зареєструватися.'
     : returnTo.startsWith('/events/')
       ? 'Щоб приєднатися до зустрічі, увійдіть або створіть профіль.'
-      : '';
+      : returnTo.startsWith('/oauth/')
+        ? 'Щоб підключити застосунок, увійдіть або створіть профіль.'
+        : '';
 
 interface Props {
   mode: 'login' | 'register';
