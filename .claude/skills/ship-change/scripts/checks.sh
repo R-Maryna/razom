@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs everything CI runs, plus the database and sign-in tests that CI does not.
-# Those need a local Supabase (npm run db:start). Without it they are NOT RUN, and
+# Runs the same checks as CI (.github/workflows/ci.yml).
+# The database and sign-in tests need a local Supabase (npm run db:start). Without it they are NOT RUN, and
 # the result is not a pass.
 # Exit code: 0 all passed, 1 something failed, 2 cannot start, 3 passed but incomplete.
 set -uo pipefail

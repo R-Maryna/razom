@@ -8,6 +8,7 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,3 +22,24 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+  # The tests that need a database: access rules, sign-in, meetings, account deletion.
+  # Supabase runs inside this job; nothing here touches the cloud project.
+  # GitHub and Vercel match both jobs by name (docs/10-deploy.md): rename one only with those settings.
+  database-and-sign-in:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:start
+      - run: npm run db:settlements
+      - run: npm run db:check
+      - run: npm run test:db
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:auth
+        env:
+          E2E_PROD: '1'

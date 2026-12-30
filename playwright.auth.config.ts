@@ -16,6 +16,7 @@ const launchOptions = { executablePath: process.env.PW_CHROMIUM_PATH || undefine
 
 export default defineConfig({
   testDir: './e2e-auth',
+  forbidOnly: !!process.env.CI,
   reporter: 'list',
   workers: 1,
   use: { baseURL, locale: 'uk-UA', timezoneId: 'Europe/Kyiv', ...devices['Desktop Chrome'], launchOptions },

@@ -73,7 +73,16 @@ supabase functions deploy delete-account --project-ref <REF>
 4. **Settings → Functions → Function Regions:** найближчий до бази (регіон видно в панелі Supabase; для `eu-west-1` — Дублін, `dub1`); потім **Redeploy**.
 5. У Supabase (розділ 4) Site URL — адреса Vercel, Redirect URL — `<адреса>/auth/callback`.
 
-Кожен push у `main` оновлює сайт. Адреси preview-збірок у Redirect URLs не входять, тож вхід на них не працюватиме.
+### Не випускати без перевірок
+
+GitHub Actions (`.github/workflows/ci.yml`) запускає в кожному pull request і після злиття в `main` два завдання: `checks` (lint, типи, unit, build, браузер без бази) і `database-and-sign-in` (права доступу, вхід, зустрічі, видалення акаунта на тимчасовій базі). Самі по собі вони нічого не блокують. Власниця репозиторію один раз вмикає:
+
+1. **GitHub** → [Settings → Rules → Rulesets](https://github.com/R-Maryna/razom/settings/rules) → **New ruleset → New branch ruleset**. Enforcement status — **Active**; Target branches → **Include default branch**; увімкнути **Require a pull request before merging** (Required approvals — 0) та **Require status checks to pass**, у ньому додати `checks` і `database-and-sign-in` та увімкнути **Require branches to be up to date before merging**. Після цього прямий push у `main` не працює.
+2. **Vercel** → проєкт → **Settings → Build and Deployment → Deployment Checks → Add Checks → GitHub** → вибрати ті самі два завдання. У **Settings → Environments → Production** автоматичне призначення домену має бути ввімкнене. Vercel тоді збирає версію, але [не випускає її, доки перевірки не пройдуть](https://vercel.com/docs/deployment-checks).
+
+Документація Vercel говорить про «custom production domains»; чи утримується так само адреса `*.vercel.app`, перевірте на першому злитті. Якщо завдання перейменовано, оновіть обидва налаштування.
+
+Кожен push у `main` оновлює сайт (з Deployment Checks — після успішних перевірок). Адреси preview-збірок у Redirect URLs не входять, тож вхід на них не працюватиме.
 
 ## 5. Збірка
 

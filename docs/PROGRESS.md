@@ -414,3 +414,9 @@ lint, typecheck, unit 124, e2e 16 (+4 пропущені), DB 52, `db:check`, bu
 - `CLAUDE.md`: рядок про деплой відповідає дійсності (Vercel оновлює сайт після злиття в `main`).
 
 Перевірено в Linux-контейнері з локальним Supabase: lint, typecheck, unit 137, build, e2e 16 (+4 пропущені), DB 52, `db:check`, `E2E_PROD=1 test:auth` 31 — PASS. Прогін без Supabase: `NOT RUN`, код завершення 3.
+
+## CI: усі перевірки в pull request (2026-12-30)
+- `.github/workflows/ci.yml`: нове завдання `database-and-sign-in` піднімає тимчасовий Supabase і запускає `db:check`, `test:db` та `E2E_PROD=1 test:auth`. `checks` без змін, обидва мають обмеження часу.
+- `playwright.auth.config.ts`: у CI залишений `.only` — помилка.
+- Перевірено в GitHub Actions (PR 4): unit 137, e2e 16 (+4 пропущені), `db:check`, DB 52, `test:auth` 31 — PASS; завдання тривають близько 2 і 3 хв.
+- Щоб перевірки блокували злиття й випуск, власниця вмикає налаштування GitHub і Vercel (`10-deploy.md`, «Не випускати без перевірок»). **NOT RUN:** ці налаштування ще не ввімкнено.
