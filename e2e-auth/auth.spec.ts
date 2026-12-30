@@ -90,6 +90,9 @@ test('реєстрація з клавіатури, підтвердження �
 
   await page.goto('/login?returnTo=%2Fevents%2Fnew');
   await accessible(page);
+  // Вікно входу відкривається порожнім і не просить браузер підставити пароль.
+  await expect(page.getByLabel('Пароль', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Пароль', { exact: true })).toHaveAttribute('autocomplete', 'new-password');
   await signIn(page, email, 'wrong-password');
   await expect(page.getByText('Не вдалося увійти')).toBeVisible();
   await signIn(page, email);

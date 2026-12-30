@@ -401,3 +401,8 @@ lint, typecheck, unit 124, e2e 16 (+4 пропущені), DB 52, `db:check`, bu
 - Пошта підставляється у вхід і відновлення через `sessionStorage` (не в адресі, читається раз).
 - Виправлено: `PageLink` на окремій сторінці губив `onClick`.
 - Локально `auth.sms.enable_confirmations = true`, як у хмарі.
+
+`fix/existing-email` злито в `main` (5f66774) і відправлено; Vercel розгорнув. Гілки `feature/auth`, `fix/existing-email`, `chore/supabase-cli-3.8.0` видалено. Далі — етап 2 (Google), чекає на OAuth client.
+
+## Google та порожнє поле пароля (2026-12-30)
+Власниця налаштувала Google (режим Testing) і підтвердила на тестовому сайті, що вхід працює. Поле пароля у вікні входу отримало `autocomplete="new-password"`, щоб браузер не підставляв збережений пароль (гілка `fix/login-empty-password`). У справжніх браузерах із менеджером паролів ще не перевірено.
