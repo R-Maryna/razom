@@ -45,8 +45,8 @@ export function ConnectedApps() {
       )}
       <ul className="blocked">
         {apps.data?.map((app) => (
-          <li key={app.id}>
-            <span className="any-wrap">{app.name}</span>, підключено {connected.format(new Date(app.connectedAt))}{' '}
+          <li key={app.id} className="any-wrap">
+            {app.name}, підключено {connected.format(new Date(app.connectedAt))}{' '}
             <ConfirmButton
               className="btn outline"
               label={`Відключити ${app.name}`}

@@ -103,7 +103,8 @@ export function buildServer(connection: Connection): McpServer {
     try {
       const [event, member] = await Promise.all([load(eventId), connection.member()]);
       return { done: true, meeting: brief(event, member!, new Date()) };
-    } catch {
+    } catch (error) {
+      console.error('mcp', 'read-back', error instanceof Error ? error.name : 'error');
       return { done: true, note: 'It worked; do not repeat it. The current details could not be loaded.', id: eventId, url: siteLink(`/events/${eventId}`) };
     }
   };

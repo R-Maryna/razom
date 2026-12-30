@@ -101,6 +101,16 @@ test('людина підключає застосунок, він діє від
   expect((await call('cancel_meeting', { id: createdId, confirm: true })).data).toMatchObject({ meeting: { status: 'cancelled' } });
 
   await page.goto('/profile');
+  // Назву задає застосунок: довга не розширює сторінку (ширина досі 320).
+  await page.route('**/oauth/grants', async (route) => {
+    const response = await route.fetch();
+    const grants = (await response.json()) as { client: { name: string } }[];
+    await route.fulfill({ response, json: grants.map((g) => ({ ...g, client: { ...g.client, name: 'Я'.repeat(240) } })) });
+  }, { times: 1 });
+  await page.reload();
+  await page.getByRole('button', { name: /Відключити Я/ }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.reload();
   await page.getByRole('button', { name: 'Відключити Помічник' }).click();
   await page.getByRole('button', { name: 'Так, відключити' }).click();
   await expect(page.getByText('Застосунок відключено')).toBeVisible();
