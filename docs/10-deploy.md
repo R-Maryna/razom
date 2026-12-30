@@ -81,6 +81,8 @@ supabase functions deploy delete-account --project-ref <REF>
 | `VERCEL_ORG_ID` | Vercel → Settings команди → **Team ID** |
 | `VERCEL_PROJECT_ID` | Vercel → проєкт → Settings → **Project ID** |
 
+Власний випуск Vercel для `main` вимкнено у `vercel.json`, тому без секретів сайт не оновлюється. Preview-збірки гілок лишаються за Vercel.
+
 Токен не надсилайте в чат. Коли строк токена спливе, завдання `deploy` впаде, доки секрет не оновити.
 
 Адреси preview-збірок у Redirect URLs не входять, тож вхід на них не працюватиме.
