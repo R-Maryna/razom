@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase/client';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
 import { EventCard } from './EventCard';
 import { useEventsByIds } from './eventsContext';
-import type { EventSummary } from './types';
+import { inPeriod, type Period } from './filters';
 
 /** Лише для перегляду дизайну в dev: це не вхід і нічого не записує. */
 const preview: Member = { name: 'Демо', joinedIds: ['demo-1', 'demo-cancelled'], organizedIds: ['demo-3'] };
@@ -37,16 +37,11 @@ const periods = [
   { id: 'upcoming', name: 'Майбутні' },
   { id: 'past', name: 'Минулі' },
   { id: 'cancelled', name: 'Скасовані' },
-] as const;
-
-function inPeriod(event: EventSummary, period: (typeof periods)[number]['id'], now: Date) {
-  if (event.status === 'cancelled') return period === 'cancelled';
-  return period === (new Date(event.startsAt) > now ? 'upcoming' : 'past');
-}
+] as const satisfies readonly { id: Period; name: string }[];
 
 function MyEvents({ member }: { member: Member }) {
   const [role, setRole] = useState<(typeof roles)[number]['id']>('joined');
-  const [period, setPeriod] = useState<(typeof periods)[number]['id']>('upcoming');
+  const [period, setPeriod] = useState<Period>('upcoming');
   const events = useEventsByIds(role === 'joined' ? member.joinedIds : member.organizedIds);
   const shown = events.data?.filter((e) => inPeriod(e, period, new Date())) ?? [];
 

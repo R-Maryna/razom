@@ -41,5 +41,11 @@ export function fakeAuthApi({ member = null, signedIn = Boolean(member), stored 
       current = account({ name: input.name, settlement, complete: true });
       return Promise.resolve();
     }),
+    loadAccessRequest: vi.fn<AuthApi['loadAccessRequest']>(() =>
+      Promise.resolve({ app: { id: 'app-1', name: 'Claude' }, returnsTo: 'https://claude.ai/api/mcp/auth_callback' }),
+    ),
+    answerAccessRequest: vi.fn<AuthApi['answerAccessRequest']>(() => Promise.resolve('https://claude.ai/done')),
+    listApps: vi.fn<AuthApi['listApps']>(() => Promise.resolve([])),
+    disconnectApp: vi.fn<AuthApi['disconnectApp']>(() => Promise.resolve()),
   } satisfies AuthApi;
 }

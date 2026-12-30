@@ -259,6 +259,9 @@ isOneToOne: false
 "has_current_profile":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_connected_app":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "join_event":
 { Args: { "p_event_id": string }; Returns: number
                            },

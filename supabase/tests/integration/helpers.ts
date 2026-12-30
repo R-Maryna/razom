@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../../../src/types/database.generated';
@@ -51,6 +51,7 @@ export interface TestUser {
 }
 
 const created: string[] = [];
+const apps: string[] = [];
 
 export async function createUser({ profile = true, name = 'Тест' } = {}): Promise<TestUser> {
   const email = `test-${randomUUID()}@example.test`;
@@ -74,6 +75,7 @@ export async function cleanup() {
     await removeUserFiles(id);
     await admin.auth.admin.deleteUser(id);
   }
+  for (const id of apps.splice(0)) await admin.auth.admin.oauth.deleteClient(id);
 }
 
 export const userFiles = (userId: string) =>
@@ -123,3 +125,31 @@ export const coverPath = (user: TestUser, eventId: string) => `${user.id}/${even
 export const upload = (user: TestUser, path: string, body = jpeg(), contentType = 'image/jpeg') =>
   user.client.storage.from('event-covers').upload(path, body, { contentType, upsert: false });
 export const fileExists = (path: string) => sql(`select count(*) from storage.objects where bucket_id='event-covers' and name='${path}'`) === '1';
+
+/** Проходить OAuth так, як застосунок ШІ; згоду дає сама людина. Повертає клієнт із токеном застосунку. */
+export async function connectApp(user: TestUser) {
+  const auth = `${env.url}/auth/v1/oauth`;
+  const redirect_uri = 'http://127.0.0.1:4567/callback';
+  const registered = await fetch(`${auth}/clients/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ client_name: 'Тестовий застосунок', redirect_uris: [redirect_uri], token_endpoint_auth_method: 'none' }),
+  });
+  const { client_id } = (await registered.json()) as { client_id: string };
+  apps.push(client_id);
+  const code_verifier = randomBytes(32).toString('base64url');
+  const code_challenge = createHash('sha256').update(code_verifier).digest('base64url');
+  const query = new URLSearchParams({ client_id, redirect_uri, response_type: 'code', code_challenge, code_challenge_method: 'S256' });
+  const started = await fetch(`${auth}/authorize?${query}`, { redirect: 'manual' });
+  const id = new URL(started.headers.get('location')!).searchParams.get('authorization_id')!;
+  ok(await user.client.auth.oauth.getAuthorizationDetails(id));
+  const approved = ok(await user.client.auth.oauth.approveAuthorization(id, { skipBrowserRedirect: true }))!;
+  const code = new URL(approved.redirect_url).searchParams.get('code')!;
+  const issued = await fetch(`${auth}/token`, {
+    method: 'POST',
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier, client_id, redirect_uri }),
+  });
+  const { access_token: token } = (await issued.json()) as { access_token: string };
+  const client: Client = createClient<Database>(env.url, env.anonKey, { ...options, global: { headers: { Authorization: `Bearer ${token}` } } });
+  return { clientId: client_id, token, client };
+}

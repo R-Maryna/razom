@@ -1,5 +1,5 @@
 import type { AuthError, SupabaseClient, User } from '@supabase/supabase-js';
-import { SETTLEMENT_COLUMNS, toSettlement } from '@/features/settlements/api';
+import { SETTLEMENT_COLUMNS, toSettlement } from '@/features/settlements/supabaseSettlementsApi';
 import type { Database } from '@/types/database.generated';
 import { AuthFailure, type AuthApi, type AuthUser } from './authApi';
 
@@ -29,6 +29,10 @@ function failure(error: AuthError): AuthFailure {
       return new AuthFailure(error.message.includes('72 characters') ? 'long' : 'unknown');
   }
 }
+
+/** Запит прострочено, використано, вигадано або він належить іншій людині: Supabase відповідає 4xx. */
+const accessFailure = (error: AuthError) =>
+  error.status && error.status >= 400 && error.status < 500 && error.status !== 429 ? new AuthFailure('expired') : failure(error);
 
 export function createSupabaseAuthApi(client: SupabaseClient<Database>): AuthApi {
   const loadPolicy = async () => {
@@ -116,6 +120,28 @@ export function createSupabaseAuthApi(client: SupabaseClient<Database>): AuthApi
       });
       if (error) throw new AuthFailure(error.message === 'INVALID_POLICY_VERSION' ? 'policy' : 'unknown');
     },
+
+    async loadAccessRequest(id) {
+      const { data, error } = await client.auth.oauth.getAuthorizationDetails(id);
+      if (error) throw accessFailure(error);
+      if (!('authorization_id' in data)) return { redirect: data.redirect_url };
+      return { app: { id: data.client.id, name: data.client.name }, returnsTo: data.redirect_uri };
+    },
+    async answerAccessRequest(id, allow) {
+      const options = { skipBrowserRedirect: true };
+      const { data, error } = await (allow ? client.auth.oauth.approveAuthorization(id, options) : client.auth.oauth.denyAuthorization(id, options));
+      if (error) throw accessFailure(error);
+      return data.redirect_url;
+    },
+    async listApps() {
+      const { data, error } = await client.auth.oauth.listGrants();
+      if (error) throw failure(error);
+      return data.map((grant) => ({ id: grant.client.id, name: grant.client.name }));
+    },
+    async disconnectApp(id) {
+      const { error } = await client.auth.oauth.revokeGrant({ clientId: id });
+      if (error) throw failure(error);
+    },
   };
 }
 
@@ -136,4 +162,8 @@ export const unavailableAuthApi: AuthApi = {
   loadPolicy: unavailable,
   loadAccount: unavailable,
   saveProfile: unavailable,
+  loadAccessRequest: unavailable,
+  answerAccessRequest: unavailable,
+  listApps: unavailable,
+  disconnectApp: unavailable,
 };

@@ -5,7 +5,7 @@ import type { EventSummary } from './types';
 
 export interface Filters {
   q: string;
-  /** Код населеного пункту. */
+  /** Код населеного пункту; порожній — усі (каталог завжди має код). */
   place: string;
   category: string;
   when: When;
@@ -34,7 +34,8 @@ export function writeFilters(filters: Filters): URLSearchParams {
   return params;
 }
 
-const normalize = (text: string) => text.toLocaleLowerCase('uk').replace(/[’ʼ]/g, "'");
+/** Для порівняння без огляду на регістр і вид апострофа. */
+export const normalize = (text: string) => text.toLocaleLowerCase('uk').replace(/[’ʼ]/g, "'");
 
 export function filterEvents(events: EventSummary[], filters: Filters, now: Date): EventSummary[] {
   const query = normalize(filters.q);
@@ -43,10 +44,17 @@ export function filterEvents(events: EventSummary[], filters: Filters, now: Date
       (e) =>
         e.status === 'published' &&
         new Date(e.startsAt) > now &&
-        e.settlement.id === filters.place &&
+        (!filters.place || e.settlement.id === filters.place) &&
         (!filters.category || e.categoryId === filters.category) &&
         (!query || normalize(`${e.title} ${e.description} ${e.place}`).includes(query)) &&
         matchesWhen(e.startsAt, filters.when, now),
     )
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));
+}
+
+export type Period = 'upcoming' | 'past' | 'cancelled';
+
+export function inPeriod(event: EventSummary, period: Period, now: Date) {
+  if (event.status === 'cancelled') return period === 'cancelled';
+  return period === (new Date(event.startsAt) > now ? 'upcoming' : 'past');
 }

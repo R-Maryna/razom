@@ -17,6 +17,18 @@ const config: NextConfig = {
   htmlLimitedBots: /.*/,
   // Next не має сам створювати чи переписувати CLAUDE.md / AGENTS.md.
   agentRules: false,
+  // Кнопку «Дозволити» не можна показати всередині чужої сторінки.
+  headers: () =>
+    Promise.resolve([
+      {
+        source: '/oauth/consent',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
+    ]),
   experimental: { agentUpgrade: false },
 };
 

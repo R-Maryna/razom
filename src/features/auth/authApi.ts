@@ -31,7 +31,16 @@ export interface ProfileInput {
   policy: Policy;
 }
 
-export type AuthFailureKind = 'rate' | 'credentials' | 'unconfirmed' | 'weak' | 'long' | 'same' | 'session' | 'policy' | 'upcoming' | 'reauth' | 'unavailable' | 'unknown';
+export interface ConnectedApp {
+  id: string;
+  /** Назву застосунок вказує сам, її ніхто не перевіряє. */
+  name: string;
+}
+
+/** Запит застосунку на доступ; redirect — згоду вже надано раніше, лишилося повернутися. */
+export type AccessRequest = { app: ConnectedApp; returnsTo: string } | { redirect: string };
+
+export type AuthFailureKind = 'expired' | 'rate' | 'credentials' | 'unconfirmed' | 'weak' | 'long' | 'same' | 'session' | 'policy' | 'upcoming' | 'reauth' | 'unavailable' | 'unknown';
 
 export class AuthFailure extends Error {
   constructor(readonly kind: AuthFailureKind) {
@@ -50,6 +59,7 @@ export const authMessages: Record<AuthFailureKind, string> = {
   policy: 'Умови оновилися. Перегляньте їх і підтвердьте згоду ще раз.',
   upcoming: 'Спершу скасуйте майбутні зустрічі, на які вже записалися люди: «Мої зустрічі» → «Я організовую».',
   reauth: 'Щоб видалити акаунт, увійдіть ще раз і повторіть.',
+  expired: 'Цей запит уже недійсний. Поверніться до застосунку й почніть підключення ще раз.',
   unavailable: 'Вхід зараз не підключено.',
   unknown: 'Не вдалося виконати дію. Перевірте з’єднання та спробуйте ще раз.',
 };
@@ -77,4 +87,10 @@ export interface AuthApi {
   loadPolicy: () => Promise<Policy>;
   loadAccount: (userId: string) => Promise<Account>;
   saveProfile: (input: ProfileInput) => Promise<void>;
+
+  loadAccessRequest: (id: string) => Promise<AccessRequest>;
+  /** Повертає адресу, на яку застосунок чекає людину. */
+  answerAccessRequest: (id: string, allow: boolean) => Promise<string>;
+  listApps: () => Promise<ConnectedApp[]>;
+  disconnectApp: (id: string) => Promise<void>;
 }
