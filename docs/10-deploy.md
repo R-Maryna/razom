@@ -73,7 +73,17 @@ supabase functions deploy delete-account --project-ref <REF>
 4. **Settings → Functions → Function Regions:** найближчий до бази (регіон видно в панелі Supabase; для `eu-west-1` — Дублін, `dub1`); потім **Redeploy**.
 5. У Supabase (розділ 4) Site URL — адреса Vercel, Redirect URL — `<адреса>/auth/callback`.
 
-Кожен push у `main` оновлює сайт. Адреси preview-збірок у Redirect URLs не входять, тож вхід на них не працюватиме.
+**Випуск за токеном.** Production випускає GitHub Actions: завдання `deploy` у `.github/workflows/ci.yml` після успішних перевірок у `main` запускає `vercel deploy --prod`. Збірка, як і раніше, йде на Vercel з його змінними середовища. Потрібні три секрети (GitHub → **Settings → Secrets and variables → Actions**), їх додає власниця:
+
+| Секрет | Де взяти |
+|---|---|
+| `VERCEL_TOKEN` | Vercel → Account Settings → **Tokens**; обмежити проєктом `razom`, задати строк дії |
+| `VERCEL_ORG_ID` | Vercel → Settings команди → **Team ID** |
+| `VERCEL_PROJECT_ID` | Vercel → проєкт → Settings → **Project ID** |
+
+Токен не надсилайте в чат. Коли строк токена спливе, завдання `deploy` впаде, доки секрет не оновити.
+
+Адреси preview-збірок у Redirect URLs не входять, тож вхід на них не працюватиме.
 
 ## 5. Збірка
 
