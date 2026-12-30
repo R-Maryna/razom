@@ -37,8 +37,7 @@ export async function linkFor(request: APIRequestContext, email: string, subject
 export const CONFIRM = 'Підтвердіть пошту — Разом';
 export const RECOVERY = 'Відновлення пароля — Разом';
 
-export async function confirm(page: Page, password = PASSWORD) {
-  await page.getByLabel('Пароль', { exact: true }).fill(password);
+export async function confirm(page: Page) {
   await page.getByRole('button', { name: 'Підтвердити', exact: true }).click();
 }
 
@@ -49,7 +48,6 @@ export async function signUp(page: Page, email: string, returnTo = '/') {
   if (!page.url().endsWith(address)) await page.goto(address);
   const seen = (await mails(page.request, email)).length;
   await page.getByLabel('Електронна пошта').fill(email);
-  await page.getByLabel('Пароль', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Зареєструватися', exact: true }).click();
   await page.goto(await linkFor(page.request, email, CONFIRM, seen));
   await confirm(page);
@@ -61,6 +59,7 @@ export async function register(page: Page, name: string, email: string, returnTo
   await page.getByLabel('Ваше імʼя').fill(name);
   await page.getByRole('option', { name: /Рівне.*Рівненська/ }).click();
   await page.getByRole('button', { name: 'Підтвердити', exact: true }).click();
+  await page.getByLabel('Пароль', { exact: true }).fill(PASSWORD);
   await page.getByLabel(/Приймаю умови/).check();
   await page.getByRole('button', { name: 'Зберегти й продовжити' }).click();
   await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible();

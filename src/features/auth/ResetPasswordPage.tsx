@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/toast';
 import { PageLink, useGo } from '@/lib/navigation';
 import { messageFor } from './authApi';
 import { PasswordField } from './fields';
+import { clearPasswordPending } from './passwordPending';
 import { clearRecovery } from './recovery';
 import { newPasswordSchema } from './schemas';
 import { useAuth } from './session';
@@ -33,6 +34,7 @@ export function ResetPasswordPage({ recoveryFor }: { recoveryFor: string | null 
     try {
       await api.updatePassword(password);
       clearRecovery();
+      clearPasswordPending();
       toast('Пароль змінено');
       go(status === 'incomplete' ? '/onboarding' : '/', { replace: true });
     } catch (error) {

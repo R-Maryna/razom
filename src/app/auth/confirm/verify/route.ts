@@ -1,8 +1,7 @@
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
 import { RETURN_COOKIE } from '@/features/auth/oauthReturn';
-import { RECOVERY_COOKIE } from '@/features/auth/recovery';
-import { passwordFits } from '@/features/auth/schemas';
+import { PASSWORD_PENDING_COOKIE, RECOVERY_COOKIE } from '@/features/auth/recovery';
 import { env } from '@/lib/env';
 import { safeReturnTo } from '@/lib/returnTo';
 import { createClient } from '@/lib/supabase/server';
@@ -25,11 +24,6 @@ export async function POST(request: NextRequest) {
   const form = await request.formData();
   const token = form.get('token_hash');
   const type = form.get('type');
-  const password = form.get('password');
-  // Перевіряємо до verifyOtp: невдалий пароль не повинен витратити посилання.
-  if (type === 'email' && typeof token === 'string' && !(typeof password === 'string' && passwordFits(password))) {
-    return redirect(`/auth/confirm?${new URLSearchParams({ token_hash: token, type, error: 'password' }).toString()}`);
-  }
   const client = typeof token === 'string' && (type === 'email' || type === 'recovery') ? await createClient() : null;
   if (!client) return redirect('/auth/error');
 
@@ -37,31 +31,27 @@ export async function POST(request: NextRequest) {
   if (error || !data.user) return redirect('/auth/error');
   const user = data.user;
   const store = await cookies();
+  const secure = env.appUrl?.startsWith('https:');
   /*
-   * Захист від чужої реєстрації на вашу пошту: Supabase лишає пароль першої реєстрації,
-   * тому після підтвердження пароль задає власник скриньки.
+   * Захист від чужої реєстрації на вашу пошту: Supabase лишає пароль першої реєстрації.
+   * Щойно підтверджену пошту отримує її власник, тож пароль одразу замінюємо випадковим.
    */
-  const setPassword = async (value: string) => {
-    const result = await client.auth.updateUser({ password: value });
-    if (result.error && result.error.code !== 'same_password') return false;
-    await client.auth.signOut({ scope: 'others' });
-    return true;
-  };
-  const toNewPassword = () => {
-    store.set(RECOVERY_COOKIE, user.id, { path: '/', maxAge: 600, sameSite: 'lax', secure: env.appUrl?.startsWith('https:') });
-    return redirect('/reset-password');
-  };
-
-  if (type === 'recovery') {
-    // Пошту підтверджено щойно цим посиланням: пароль міг задати чужий, тож замінюємо випадковим одразу.
-    const confirmedNow = Date.now() - Date.parse(user.email_confirmed_at ?? '') < 60_000;
-    if (confirmedNow && !(await setPassword(crypto.randomUUID()))) {
+  const confirmedNow = Date.now() - Date.parse(user.email_confirmed_at ?? '') < 60_000;
+  if (confirmedNow) {
+    const replaced = await client.auth.updateUser({ password: `Aa1-${crypto.randomUUID()}` });
+    if (replaced.error) {
       await client.auth.signOut({ scope: 'local' });
       return redirect('/auth/error');
     }
-    return toNewPassword();
+    await client.auth.signOut({ scope: 'others' });
   }
-  if (!(await setPassword(password as string))) return toNewPassword();
+
+  if (type === 'recovery') {
+    store.set(RECOVERY_COOKIE, user.id, { path: '/', maxAge: 600, sameSite: 'lax', secure });
+    return redirect('/reset-password');
+  }
+  // Читає анкета в браузері, тому не HttpOnly.
+  if (confirmedNow) store.set(PASSWORD_PENDING_COOKIE, user.id, { path: '/', maxAge: 30 * 24 * 3600, sameSite: 'lax', secure });
 
   const returnTo = safeReturnTo(request.cookies.get(RETURN_COOKIE)?.value ?? null);
   store.delete(RETURN_COOKIE);

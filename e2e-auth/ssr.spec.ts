@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { cleanup, sql } from '../supabase/tests/integration/helpers';
-import { register, PASSWORD } from './helpers';
+import { register } from './helpers';
 
 const registered: string[] = [];
 const newEmail = () => {
@@ -93,7 +93,6 @@ test('PKCE callback: справжній код стає сесією один р
   const email = newEmail();
   await page.goto('/register');
   await page.getByLabel('Електронна пошта').fill(email);
-  await page.getByLabel('Пароль', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Зареєструватися', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Перевірте пошту' })).toBeVisible();
 

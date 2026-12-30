@@ -37,21 +37,14 @@ describe('реєстрація', () => {
     expect(auth.saveProfile).not.toHaveBeenCalled();
   });
 
-  it('пароль від 8 символів; після реєстрації — лист, а не вхід', async () => {
+  it('лише пошта; після реєстрації — лист, а не вхід', async () => {
     const auth = fakeAuthApi();
     renderAt('/register?returnTo=%2Fevents%2Fnew', { auth });
+    expect(screen.queryByLabelText('Пароль')).not.toBeInTheDocument();
     await type('Електронна пошта', ' Olena@Example.test ');
-    await type('Пароль', '1234567');
-    await press('Зареєструватися');
-    expect(await screen.findByText('Щонайменше 8 символів', { selector: '.form-error' })).toBeInTheDocument();
-    expect(auth.signUp).not.toHaveBeenCalled();
-
-    await type('Пароль', ' ');
     await press('Зареєструватися');
     expect(await screen.findByRole('heading', { name: 'Перевірте пошту' })).toBeInTheDocument();
-    // Пробіл — частина пароля.
-    expect(auth.signUp).toHaveBeenCalledWith('olena@example.test', '1234567 ');
-    expect(screen.queryByText('1234567 ')).not.toBeInTheDocument();
+    expect(auth.signUp).toHaveBeenCalledWith('olena@example.test');
   });
 
   it('лист можна надіслати повторно після таймера', async () => {
@@ -59,7 +52,6 @@ describe('реєстрація', () => {
     const auth = fakeAuthApi();
     renderAt('/register', { auth });
     await type('Електронна пошта', 'a@example.test');
-    await type('Пароль', PASSWORD);
     await press('Зареєструватися');
     expect(await screen.findByRole('button', { name: `Надіслати ще раз через ${RESEND_SECONDS} с` })).toBeDisabled();
     for (let i = 0; i < RESEND_SECONDS; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
@@ -208,5 +200,40 @@ describe('видалення акаунта', () => {
     expect(auth.signOut).not.toHaveBeenCalled();
     await press('Ні, залишити');
     expect(screen.getByRole('button', { name: 'Видалити акаунт' })).toBeInTheDocument();
+  });
+});
+
+describe('пароль в анкеті після підтвердження пошти', () => {
+  afterEach(() => {
+    document.cookie = 'razom.setPassword=; Max-Age=0';
+  });
+  const fill = async () => {
+    await userEvent.type(await screen.findByLabelText('Ваше імʼя'), 'Іван');
+    await userEvent.click(await screen.findByRole('option', { name: /Рівне.*Рівненська/ }));
+    await press('Підтвердити');
+    await userEvent.click(screen.getByLabelText(/Приймаю умови/));
+  };
+
+  it('обовʼязковий, задається до збереження профілю', async () => {
+    document.cookie = `razom.setPassword=${testUser.id}`;
+    const auth = fakeAuthApi({ signedIn: true });
+    renderAt('/onboarding', { auth });
+    await fill();
+    await type('Пароль', '1234567');
+    await press('Зберегти й продовжити');
+    expect(await screen.findByText('Щонайменше 8 символів', { selector: '.form-error' })).toBeInTheDocument();
+    expect(auth.saveProfile).not.toHaveBeenCalled();
+    await type('Пароль', ' ');
+    await press('Зберегти й продовжити');
+    await waitFor(() => expect(auth.saveProfile).toHaveBeenCalled());
+    expect(auth.updatePassword).toHaveBeenCalledWith('1234567 ');
+    expect(document.cookie).not.toContain('razom.setPassword');
+  });
+
+  it('без позначки (Google, повторна згода) поля немає', async () => {
+    document.cookie = 'razom.setPassword=someone-else';
+    renderAt('/onboarding', { auth: fakeAuthApi({ signedIn: true }) });
+    expect(await screen.findByLabelText('Ваше імʼя')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Пароль')).not.toBeInTheDocument();
   });
 });

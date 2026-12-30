@@ -1,4 +1,6 @@
 # Razom — авторизація (затверджено)
+
+> **Уточнення власниці (2026-12-30):** на реєстрації — лише email; пароль задається в анкеті після підтвердження пошти. Це замінює відповідні пункти нижче. Причини — `PLAN.md`.
 Замінює старі вимоги email OTP/passwordless та 12 символів. Не змінювати продукт, дизайн зустрічей і схему settlements поза потрібним scope.
 ## UI
 - Класичний login/register: логотип два перекриті кола #007F7A і #FFCC68, напис «разом.»; один email, один пароль, eye show/hide; label незалежно від placeholder, мінімум 8 символів для нового пароля. Вхід не відхиляє чинні старі паролі до запиту Auth. Не забороняти довгі паролі, Unicode чи paste; не обрізати/trim password. Підтримати password managers, autocomplete email, current-password/new-password, one-time-code, tel. Не примушувати складні composition rules, дозволити довшу passphrase; на сервері узгодити min_length=8.

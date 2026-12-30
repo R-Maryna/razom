@@ -46,7 +46,7 @@ export const authMessages: Record<AuthFailureKind, string> = {
   weak: 'Пароль надто простий: щонайменше 8 символів.',
   long: 'Пароль задовгий: не більше 72 байтів (близько 36 літер кирилицею).',
   same: 'Новий пароль має відрізнятися від попереднього.',
-  session: 'Посилання вже не дійсне. Запросіть новий лист для відновлення.',
+  session: 'Час на зміну пароля минув. Скористайтеся «Забули пароль?» на сторінці входу.',
   policy: 'Умови оновилися. Перегляньте їх і підтвердьте згоду ще раз.',
   upcoming: 'Спершу скасуйте майбутні зустрічі, на які вже записалися люди: «Мої зустрічі» → «Я організовую».',
   reauth: 'Щоб видалити акаунт, увійдіть ще раз і повторіть.',
@@ -61,11 +61,11 @@ export interface AuthApi {
   initialUser: AuthUser | null | undefined;
   onUserChange: (listener: (user: AuthUser | null) => void) => () => void;
   /** Відповідь однакова, чи є вже акаунт із цією поштою. */
-  signUp: (email: string, password: string) => Promise<void>;
+  signUp: (email: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<AuthUser>;
   resendConfirmation: (email: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
-  /** Лише в сесії відновлення; інші пристрої після цього виходять. */
+  /** Для свіжого входу (посилання з листа); інші пристрої після цього виходять. */
   updatePassword: (password: string) => Promise<void>;
   signInWithGoogle: (redirectTo: string) => Promise<void>;
   signOut: () => Promise<void>;

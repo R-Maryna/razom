@@ -21,7 +21,8 @@ beforeEach(() => {
   vi.mocked(createClient).mockResolvedValue({ auth: { verifyOtp: verify, updateUser: update, signOut }, rpc: complete } as never);
 });
 
-const ok = { token_hash: 't', type: 'email', password: 'owner-password' };
+const ok = { token_hash: 't', type: 'email' };
+const confirmedNow = () => verify.mockResolvedValue({ data: { user: { id: 'u1', email_confirmed_at: new Date().toISOString() } }, error: null });
 
 const call = async (fields: Record<string, string>, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }) => {
   const response = await POST(
@@ -41,8 +42,8 @@ describe('підтвердження з листа', () => {
     const headers = { 'sec-fetch-site': 'same-origin', cookie: 'razom.oauthReturnTo=%2Fevents%2Fnew' };
     expect(await call(ok, headers)).toBe('/events/new');
     expect(verify).toHaveBeenCalledWith({ token_hash: 't', type: 'email' });
-    expect(update).toHaveBeenCalledWith({ password: 'owner-password' });
-    expect(signOut).toHaveBeenCalledWith({ scope: 'others' });
+    // Давно підтверджена пошта: пароль не чіпаємо.
+    expect(update).not.toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
   });
 
@@ -71,23 +72,25 @@ describe('підтвердження з листа', () => {
     expect(await call(ok)).toBe('/auth/error');
   });
 
-  it.each(['', 'short', 'я'.repeat(37)])('непридатний пароль «%s» не витрачає посилання', async (password) => {
-    expect(await call({ ...ok, password })).toBe('/auth/confirm?token_hash=t&type=email&error=password');
-    expect(verify).not.toHaveBeenCalled();
+  it('щойно підтверджена пошта: чужий пароль скасовано, анкета запитає свій', async () => {
+    confirmedNow();
+    complete.mockResolvedValue({ data: false });
+    expect(await call(ok)).toBe('/onboarding?returnTo=%2F');
+    expect(update).toHaveBeenCalledOnce();
+    expect(signOut).toHaveBeenCalledWith({ scope: 'others' });
+    expect(set).toHaveBeenCalledWith('razom.setPassword', 'u1', expect.objectContaining({ path: '/' }));
   });
 
-  it('той самий пароль, що при реєстрації, — не помилка', async () => {
-    update.mockResolvedValue({ error: { code: 'same_password' } });
-    expect(await call(ok)).toBe('/');
-  });
-
-  it('якщо пароль не зберігся, власник одразу задає новий', async () => {
+  it('якщо чужий пароль скасувати не вдалося, сесії немає', async () => {
+    confirmedNow();
     update.mockResolvedValue({ error: { code: 'unexpected_failure' } });
-    expect(await call(ok)).toBe('/reset-password');
+    expect(await call(ok)).toBe('/auth/error');
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(set).not.toHaveBeenCalled();
   });
 
   it('відновлення щойно підтвердженої пошти одразу скасовує старий пароль', async () => {
-    verify.mockResolvedValue({ data: { user: { id: 'u1', email_confirmed_at: new Date().toISOString() } }, error: null });
+    confirmedNow();
     expect(await call({ token_hash: 't', type: 'recovery' })).toBe('/reset-password');
     expect(update).toHaveBeenCalledOnce();
   });

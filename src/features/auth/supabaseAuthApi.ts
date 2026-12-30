@@ -20,6 +20,8 @@ function failure(error: AuthError): AuthFailure {
       return new AuthFailure('unconfirmed');
     case 'weak_password':
       return new AuthFailure('weak');
+    case 'reauthentication_needed':
+      return new AuthFailure('session');
     case 'same_password':
       return new AuthFailure('same');
     default:
@@ -42,8 +44,9 @@ export function createSupabaseAuthApi(client: SupabaseClient<Database>): AuthApi
       const { data } = client.auth.onAuthStateChange((_event, session) => listener(session ? toUser(session.user) : null));
       return () => data.subscription.unsubscribe();
     },
-    async signUp(email, password) {
-      const { error } = await client.auth.signUp({ email, password });
+    async signUp(email) {
+      // Supabase вимагає пароль уже тут. Ставимо випадковий: справжній задає власник пошти в анкеті.
+      const { error } = await client.auth.signUp({ email, password: `Aa1-${crypto.randomUUID()}` });
       if (error && error.code !== 'user_already_exists') throw failure(error);
     },
     async signIn(email, password) {

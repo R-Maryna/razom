@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { cleanup, createEvent, createUser, sql } from '../supabase/tests/integration/helpers';
-import { confirm, CONFIRM, linkFor, MAIL, PASSWORD, RECOVERY, register, signUp } from './helpers';
+import { anonClient, cleanup, createEvent, createUser, sql } from '../supabase/tests/integration/helpers';
+import { confirm, CONFIRM, linkFor, MAIL, PASSWORD, RECOVERY, register } from './helpers';
 
 let eventId: string;
 test.beforeAll(async () => {
@@ -39,31 +39,18 @@ test('реєстрація з клавіатури, підтвердження �
 
   await page.goto(`/register?returnTo=%2Fevents%2F${eventId}`);
   await accessible(page);
+  await expect(password(page)).toHaveCount(0);
   await page.getByLabel('Електронна пошта').fill(email);
-  await password(page).fill('1234567');
-  await password(page).press('Enter');
-  await expect(page.locator('.form-error', { hasText: 'Щонайменше 8 символів' })).toBeVisible();
-  await password(page).fill(PASSWORD);
-  await password(page).press('Enter');
+  await page.getByLabel('Електронна пошта').press('Enter');
   await expect(page.getByRole('heading', { name: 'Перевірте пошту' })).toBeVisible();
   await accessible(page);
-
-  // Без підтвердження пошти входу немає.
-  await page.goto('/login');
-  await signIn(page, email);
-  await expect(page.getByText('Пошту ще не підтверджено')).toBeVisible();
 
   const link = await linkFor(page.request, email, CONFIRM);
   // Саме відкриття посилання (як це робить поштовий сканер) його не витрачає.
   await page.request.get(link);
   await page.goto(link);
   await accessible(page);
-  // Короткий пароль не витрачає посилання.
-  await password(page).fill('1234567');
-  await password(page).press('Enter');
-  await expect(page.getByText('Пароль: щонайменше 8 символів')).toBeVisible();
-  await password(page).fill(PASSWORD);
-  await password(page).press('Enter');
+  await page.getByRole('button', { name: 'Підтвердити', exact: true }).press('Enter');
 
   // Профіль лише з клавіатури: пошук у довіднику, стрілка, Enter, Tab до підтвердження.
   await page.getByLabel('Ваше імʼя').fill('Олена');
@@ -75,7 +62,11 @@ test('реєстрація з клавіатури, підтвердження �
   await accessible(page);
   await page.getByRole('button', { name: 'Підтвердити', exact: true }).press('Enter');
   await expect(page.getByRole('button', { name: 'Змінити' })).toBeFocused();
+  await password(page).fill('1234567');
   await page.getByLabel(/Приймаю умови/).press('Space');
+  await page.getByRole('button', { name: 'Зберегти й продовжити' }).press('Enter');
+  await expect(page.getByText('Щонайменше 8 символів', { exact: true }).and(page.locator('.form-error'))).toBeVisible();
+  await password(page).fill(PASSWORD);
   await page.getByRole('button', { name: 'Зберегти й продовжити' }).press('Enter');
 
   await expect(page).toHaveURL(`/events/${eventId}`);
@@ -120,12 +111,12 @@ test('чужа адреса: вхід і реєстрація не розкри�
   await page.context().clearCookies();
   await page.goto('/register');
   await page.getByLabel('Електронна пошта').fill(taken);
-  await password(page).fill('another-password');
-  await password(page).press('Enter');
+  await page.getByLabel('Електронна пошта').press('Enter');
   await expect(page.getByRole('heading', { name: 'Перевірте пошту' })).toBeVisible();
+  // Повторна реєстрація нічого не змінила: старий пароль діє.
   await page.goto('/login');
-  await signIn(page, taken, 'another-password');
-  await expect(page.getByText('Не вдалося увійти')).toBeVisible();
+  await signIn(page, taken);
+  await expect(page.getByRole('link', { name: /Ліда/ })).toBeVisible();
 });
 
 test('відновлення пароля: лист, новий пароль, старий більше не діє', async ({ page }) => {
@@ -174,40 +165,24 @@ test('звичайна сесія не відкриває зміну парол�
   await expect(page).toHaveURL('/auth/error');
 });
 
-test('непідтверджену реєстрацію чужою людиною власник пошти не перетворює на її доступ', async ({ page, browser }) => {
-  const email = newEmail();
-  const stranger = await browser.newContext();
-  const intruder = await stranger.newPage();
-  await intruder.goto('/register');
-  await intruder.getByLabel('Електронна пошта').fill(email);
-  await password(intruder).fill('intruder-password');
-  await password(intruder).press('Enter');
-  await expect(intruder.getByRole('heading', { name: 'Перевірте пошту' })).toBeVisible();
+/** Чужинець реєструє вашу пошту зі своїм паролем напряму через API, оминаючи сайт. */
+const intruderSignUp = async (email: string) => {
+  expect((await anonClient().auth.signUp({ email, password: 'intruder-password' })).error).toBeNull();
+};
+const intruderCanSignIn = async (email: string) =>
+  !(await anonClient().auth.signInWithPassword({ email, password: 'intruder-password' })).error;
 
+test('чужа реєстрація на вашу пошту не дає доступу після підтвердження', async ({ page }) => {
+  const email = newEmail();
+  await intruderSignUp(email);
   await page.waitForTimeout(1100);
-  await signUp(page, email);
-  await expect(page.getByLabel('Ваше імʼя')).toBeVisible();
-  await intruder.goto('/login');
-  await signIn(intruder, email, 'intruder-password');
-  await expect(intruder.getByText('Не вдалося увійти')).toBeVisible();
-  await stranger.close();
+  await register(page, 'Ганна', email);
+  expect(await intruderCanSignIn(email)).toBe(false);
 });
 
-test('callback без сесії показує зрозумілу помилку', async ({ page }) => {
-  await page.goto('/auth/callback?error=access_denied');
-  await expect(page.getByRole('main').getByRole('alert')).toContainText('Увійти не вдалося');
-});
-
-test('чужа реєстрація й покинуте відновлення: старий пароль не лишається чинним', async ({ page, browser }) => {
+test('чужа реєстрація й покинуте відновлення: чужий пароль не лишається чинним', async ({ page }) => {
   const email = newEmail();
-  const stranger = await browser.newContext();
-  const intruder = await stranger.newPage();
-  await intruder.goto('/register');
-  await intruder.getByLabel('Електронна пошта').fill(email);
-  await password(intruder).fill('intruder-password');
-  await password(intruder).press('Enter');
-  await expect(intruder.getByRole('heading', { name: 'Перевірте пошту' })).toBeVisible();
-
+  await intruderSignUp(email);
   // Власник пошти відновлює пароль, але нового так і не задає.
   await page.waitForTimeout(1100);
   await page.goto('/forgot-password');
@@ -216,11 +191,7 @@ test('чужа реєстрація й покинуте відновлення: 
   await page.goto(await linkFor(page.request, email, RECOVERY));
   await page.getByRole('button', { name: 'Продовжити' }).click();
   await expect(page).toHaveURL('/reset-password');
-
-  await intruder.goto('/login');
-  await signIn(intruder, email, 'intruder-password');
-  await expect(intruder.getByText('Не вдалося увійти')).toBeVisible();
-  await stranger.close();
+  expect(await intruderCanSignIn(email)).toBe(false);
 });
 
 test('видалення акаунта з профілю: пароль, підтвердження, вихід', async ({ page }) => {

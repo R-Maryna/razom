@@ -12,7 +12,7 @@ import { CheckEmail } from './CheckEmail';
 import { PasswordField, TextField } from './fields';
 import { Redirect, useFinishAuth, useReturnTo } from './navigation';
 import { writeReturnTo } from './oauthReturn';
-import { emailSchema, newPasswordSchema } from './schemas';
+import { emailSchema } from './schemas';
 import { useAuth } from './session';
 
 const reason = (returnTo: string) =>
@@ -73,9 +73,9 @@ export function AuthPage({ mode, dialog }: { mode: 'login' | 'register'; dialog:
   );
 }
 
-// Для входу довжину не перевіряємо: чинність пароля вирішує сервер.
+// Для входу довжину пароля не перевіряємо: чинність вирішує сервер. При реєстрації пароля ще немає.
 const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Введіть пароль') });
-const registerSchema = z.object({ email: emailSchema, password: newPasswordSchema });
+const registerSchema = z.object({ email: emailSchema, password: z.string() });
 
 interface FormProps {
   register: boolean;
@@ -104,7 +104,7 @@ function CredentialsForm({ register: isRegister, returnTo, onSent, onSigningIn, 
       if (isRegister) {
         // Посилання з листа відкриє нову вкладку: куди повернутися, памʼятає cookie.
         writeReturnTo(returnTo, 3600);
-        await api.signUp(email, password);
+        await api.signUp(email);
         onSent(email);
       } else {
         onSigningIn(true);
@@ -121,17 +121,15 @@ function CredentialsForm({ register: isRegister, returnTo, onSent, onSigningIn, 
   return (
     <form className="auth-form" noValidate onSubmit={(e) => void submit(e)}>
       <TextField label="Електронна пошта" {...register('email')} error={errors.email?.message} type="email" autoComplete="email" maxLength={100} />
-      <PasswordField
-        label="Пароль"
-        {...register('password')}
-        error={errors.password?.message}
-        hint={isRegister ? 'Щонайменше 8 символів' : undefined}
-        autoComplete={isRegister ? 'new-password' : 'current-password'}
-      />
-      {!isRegister && (
-        <PageLink className="text-link forgot" href="/forgot-password" replace>
-          Забули пароль?
-        </PageLink>
+      {isRegister ? (
+        <p className="demo-note">Ми надішлемо лист для підтвердження. Пароль і решту даних ви задасте після цього.</p>
+      ) : (
+        <>
+          <PasswordField label="Пароль" {...register('password')} error={errors.password?.message} autoComplete="current-password" />
+          <PageLink className="text-link forgot" href="/forgot-password" replace>
+            Забули пароль?
+          </PageLink>
+        </>
       )}
       <button type="submit" className="btn" disabled={isSubmitting}>
         {isRegister ? (isSubmitting ? 'Реєструємо…' : 'Зареєструватися') : isSubmitting ? 'Входимо…' : 'Увійти'}
