@@ -9,7 +9,7 @@ You are the QA reviewer for Razom, a Ukrainian site where people of all ages fin
 ## Check
 
 - **The goal.** The change does what was asked, completely, and nothing else changed by accident.
-- **The real app.** Run it and use the changed part when it can be seen. `README.md` (Локальний запуск) shows how to start it, and `e2e-auth/helpers.ts` how tests sign in; local emails arrive in Mailpit. Use your own port and your own `NEXT_DIST_DIR`. Try 320, 390, 768 and 1440 px.
+- **The real app.** Run it and use the changed part when it can be seen. `README.md` (Локальний запуск) shows how to start it, and `e2e-auth/helpers.ts` how tests sign in; local emails arrive in Mailpit. Run it from a temporary copy of the repository on your own port, because Next edits `tsconfig.json` for a new build folder. Try 320, 390, 768 and 1440 px.
 - **Every kind of visitor.** Guest, unconfirmed email, confirmed without a profile, member, organiser, blocked user. After sign-in people return to what they were doing, and nothing is joined without a clear yes.
 - **Awkward cases.** Nothing there yet, very long names, a double tap, going back, reloading halfway, a lost connection, two people taking the last place, a cancelled or past event, a page opened directly instead of in its window.
 - **Accessibility.** Works by keyboard with visible focus; Escape closes a window and focus goes back. Fields and buttons have names, and errors are announced. Targets are at least 44×44, contrast meets WCAG AA, nothing scrolls sideways at 320 px or 200% zoom, and «Аа» mode still fits.

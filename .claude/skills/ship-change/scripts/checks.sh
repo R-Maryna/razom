@@ -27,7 +27,10 @@ database_problem() {
   local_sql() { docker exec -i supabase_db_razom psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qtA -c "$1" 2>/dev/null; }
   applied=$(local_sql "select max(version) from supabase_migrations.schema_migrations")
   newest=$(ls supabase/migrations | sed -nE 's/^([0-9]+)_.*\.sql$/\1/p' | sort | tail -1)
-  [ "$applied" = "$newest" ] || { echo "the local database is on another migration than this branch: npx supabase migration up"; return; }
+  if [[ "$applied" > "$newest" ]]; then
+    echo "the local database has a migration this branch lacks: use that branch, or ask before npm run db:reset, which erases local data"; return
+  fi
+  [ "$applied" = "$newest" ] || { echo "the local database is missing this branch's newest migration: npx supabase migration up"; return; }
   [ "$(local_sql "select count(*) > 1000 from public.settlements")" = t ] || echo "the settlements list is missing: npm run db:settlements"
 }
 db_problem=$(database_problem)
@@ -47,8 +50,9 @@ finish() {
 
 start build npm run build
 start lint npm run lint
-start unit npm test
-[ -n "$db_problem" ] || start database bash -c 'npm run db:check && npm run test:db'
+# CI=1: Vitest then fails on a leftover .only, as it does in CI.
+start unit env CI=1 npm test
+[ -n "$db_problem" ] || start database env CI=1 bash -c 'npm run db:check && npm run test:db'
 finish
 # After the build, because both write the route types.
 start typecheck npm run typecheck

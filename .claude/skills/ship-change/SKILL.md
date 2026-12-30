@@ -50,7 +50,7 @@ Name the one fact that makes the change safe, and prove it by running real code.
 
 ## 5. Prove it works
 
-1. Run every check: `bash .claude/skills/ship-change/scripts/checks.sh`. The database and sign-in tests need Docker and a local Supabase (`npm run db:start`, `npx supabase migration up`, `npm run db:settlements`). Without them the script says `NOT RUN` and does not pass. Report those as not run, never as passed. Never skip, weaken or delete a test to get it green.
+1. Run every check: `bash .claude/skills/ship-change/scripts/checks.sh`. It takes about 3 minutes, so give the command a longer time limit. The database and sign-in tests need Docker and a local Supabase (`npm run db:start`, `npx supabase migration up`, `npm run db:settlements`). Without them the script says `NOT RUN` and does not pass. Report those as not run, never as passed. Never skip, weaken or delete a test to get it green.
 2. Never run `npm run db:reset` without asking: it erases the person's local data. Never point anything at the cloud project.
 3. Use the changed part in the running app, as a real person would: 320, 390, 768 and 1440 px wide, by keyboard, and in «Аа» large text mode. Look at the screenshots yourself and fix what is wrong. Show them to the person for a visible change.
 
