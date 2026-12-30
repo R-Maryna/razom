@@ -132,8 +132,8 @@ test('відновлення пароля: лист, новий пароль, с
   await expect(page.getByText(/Якщо для цієї адреси доступне відновлення/)).toBeVisible();
 
   const link = await linkFor(page.request, email, RECOVERY);
+  // Той самий браузер: одразу форма нового пароля.
   await page.goto(link);
-  await page.getByRole('button', { name: 'Продовжити' }).click();
   await expect(page).toHaveURL('/reset-password');
   await accessible(page);
   await page.getByLabel('Новий пароль', { exact: true }).fill('new-Password-2');
@@ -189,7 +189,6 @@ test('чужа реєстрація й покинуте відновлення: 
   await page.getByLabel('Електронна пошта').fill(email);
   await page.getByRole('button', { name: 'Надіслати посилання' }).click();
   await page.goto(await linkFor(page.request, email, RECOVERY));
-  await page.getByRole('button', { name: 'Продовжити' }).click();
   await expect(page).toHaveURL('/reset-password');
   expect(await intruderCanSignIn(email)).toBe(false);
 });
@@ -208,6 +207,25 @@ test('лист, відкритий на іншому пристрої, чека�
   await expect(other).toHaveURL(/\/auth\/confirm/);
   await other.getByRole('button', { name: 'Підтвердити', exact: true }).click();
   await expect(other.getByLabel('Ваше імʼя')).toBeVisible();
+  await phone.close();
+});
+
+test('лист відновлення на іншому пристрої чекає на кнопку', async ({ page, browser }) => {
+  const email = newEmail();
+  await register(page, 'Олег', email);
+  await page.context().clearCookies();
+  await page.goto('/forgot-password');
+  await page.getByLabel('Електронна пошта').fill(email);
+  await page.waitForTimeout(1100);
+  await page.getByRole('button', { name: 'Надіслати посилання' }).click();
+  const link = await linkFor(page.request, email, RECOVERY);
+
+  const phone = await browser.newContext();
+  const other = await phone.newPage();
+  await other.goto(new URL(link, page.url()).href);
+  await expect(other).toHaveURL(/\/auth\/confirm/);
+  await other.getByRole('button', { name: 'Продовжити' }).click();
+  await expect(other.getByLabel('Новий пароль', { exact: true })).toBeVisible();
   await phone.close();
 });
 

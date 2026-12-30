@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ConfirmForm } from '@/features/auth/ConfirmForm';
 import { RETURN_COOKIE } from '@/features/auth/oauthReturn';
+import { RESET_REQUESTED_COOKIE } from '@/features/auth/recovery';
 import { hiddenPage } from '@/lib/site';
 
 // Адреса містить одноразовий token: не передаємо її далі в Referer.
@@ -12,8 +13,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const { token_hash: token, type } = await searchParams;
   if (typeof token !== 'string' || (type !== 'email' && type !== 'recovery')) redirect('/auth/error');
   const recovery = type === 'recovery';
-  // Позначку ставить реєстрація в цьому браузері.
-  const auto = !recovery && (await cookies()).has(RETURN_COOKIE);
+  // Позначку ставить реєстрація чи запит відновлення в цьому браузері.
+  const auto = (await cookies()).has(recovery ? RESET_REQUESTED_COOKIE : RETURN_COOKIE);
   return (
     <div className="panel auth-card">
       <h1>{recovery ? 'Новий пароль' : 'Підтвердження пошти'}</h1>

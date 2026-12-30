@@ -10,6 +10,7 @@ import { messageFor } from './authApi';
 import { CheckEmail } from './CheckEmail';
 import { TextField } from './fields';
 import { emailSchema } from './schemas';
+import { markResetRequested } from './recovery';
 import { useAuth } from './session';
 
 const schema = z.object({ email: emailSchema });
@@ -27,6 +28,7 @@ export function ForgotPasswordPage({ dialog }: { dialog: boolean }) {
   const send = handleSubmit(async ({ email }) => {
     setFailure('');
     try {
+      markResetRequested();
       await api.requestPasswordReset(email);
       setSentTo(email);
     } catch (error) {

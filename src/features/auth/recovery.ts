@@ -4,6 +4,14 @@
  */
 export const RECOVERY_COOKIE = 'razom.recovery';
 
+/** Відновлення запросили в цьому браузері: лист можна відкрити без додаткової кнопки. */
+export const RESET_REQUESTED_COOKIE = 'razom.resetRequested';
+
+export function markResetRequested() {
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${RESET_REQUESTED_COOKIE}=1; Path=/; Max-Age=3600; SameSite=Lax${secure}`;
+}
+
 export function clearRecovery() {
   document.cookie = `${RECOVERY_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
 }

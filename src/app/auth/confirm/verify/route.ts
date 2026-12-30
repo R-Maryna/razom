@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
 import { RETURN_COOKIE } from '@/features/auth/oauthReturn';
-import { PASSWORD_PENDING_COOKIE, RECOVERY_COOKIE } from '@/features/auth/recovery';
+import { PASSWORD_PENDING_COOKIE, RECOVERY_COOKIE, RESET_REQUESTED_COOKIE } from '@/features/auth/recovery';
 import { env } from '@/lib/env';
 import { safeReturnTo } from '@/lib/returnTo';
 import { createClient } from '@/lib/supabase/server';
@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (type === 'recovery') {
+    store.delete(RESET_REQUESTED_COOKIE);
     store.set(RECOVERY_COOKIE, user.id, { path: '/', maxAge: 600, sameSite: 'lax', secure });
     return redirect('/reset-password');
   }
