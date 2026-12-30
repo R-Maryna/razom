@@ -71,6 +71,8 @@ describe('токен підключеного застосунку', () => {
     expect((await app.client.auth.getUser(app.token)).data.user?.id).toBe(owner.id);
     ok(await owner.client.auth.oauth.revokeGrant({ clientId: app.clientId }));
     expect((await app.client.auth.getUser(app.token)).data.user).toBeNull();
+    expect((await app.client.rpc('create_event', eventArgs())).error?.message).toBe('AUTH_REQUIRED');
+    expect((await app.client.rpc('leave_event', { p_event_id: othersId })).error?.message).toBe('AUTH_REQUIRED');
   });
 
   it('звичайний вхід на сайті працює, як раніше', async () => {

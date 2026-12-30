@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { PageFrame } from '@/components/ui/PageFrame';
 import { AuthGate } from '@/features/auth/AuthGate';
-import { messageFor } from '@/features/auth/authApi';
+import { AuthFailure, messageFor } from '@/features/auth/authApi';
 import { Redirect } from '@/features/auth/navigation';
 import { useAuth } from '@/features/auth/session';
 import { hardNavigate } from '@/lib/hardNavigate';
@@ -38,7 +38,7 @@ function Consent({ id, email }: { id: string; email: string }) {
   const [failure, setFailure] = useState<unknown>(null);
   const request = useQuery({
     queryKey: ['account', user?.id, 'access-request', id],
-    queryFn: () => api.loadAccessRequest(id),
+    queryFn: () => (id ? api.loadAccessRequest(id) : Promise.reject(new AuthFailure('expired'))),
     retry: false,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -65,12 +65,13 @@ function Consent({ id, email }: { id: string; email: string }) {
   return (
     <>
       <p>
-        Застосунок <strong>«{app.name}»</strong> просить доступ до вашого акаунта <strong>{email}</strong>.
+        Застосунок <strong className="any-wrap">«{app.name}»</strong> просить доступ до вашого акаунта <strong className="any-wrap">{email}</strong>.
       </p>
       <h2>Він зможе</h2>
       <ul>
         <li>бачити ваше імʼя, місто та електронну пошту;</li>
         <li>бачити зустрічі, на які ви записалися, які зберегли та які організовуєте;</li>
+        <li>бачити, кого ви заблокували;</li>
         <li>записувати вас на зустрічі та скасовувати запис;</li>
         <li>публікувати й скасовувати зустрічі від вашого імені.</li>
       </ul>
@@ -80,7 +81,7 @@ function Consent({ id, email }: { id: string; email: string }) {
         <li>змінювати профіль, пошту чи пароль або видаляти акаунт.</li>
       </ul>
       <p className="notice">
-        Доступ отримає <strong>{destination(returnsTo)}</strong>. Назву застосунок вказує сам, ми її не перевіряємо.
+        Доступ отримає <strong className="any-wrap">{destination(returnsTo)}</strong>. Назву застосунок вказує сам, ми її не перевіряємо.
         Дозволяйте, лише якщо щойно самі почали це підключення.
       </p>
       <p>Відключити застосунок можна будь-коли у своєму профілі.</p>

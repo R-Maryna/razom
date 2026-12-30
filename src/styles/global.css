@@ -100,3 +100,8 @@ a {
 .muted {
   color: var(--muted);
 }
+
+/* Назви й адреси, які задає хтось інший, не розширюють сторінку. */
+.any-wrap {
+  overflow-wrap: anywhere;
+}

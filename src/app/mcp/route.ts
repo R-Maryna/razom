@@ -1,25 +1,25 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
-import { authenticate, challenge, type Connection } from '@/lib/mcp/auth';
+import { authenticate, challenge } from '@/lib/mcp/auth';
 import { cors } from '@/lib/mcp/cors';
 import { buildServer } from '@/lib/mcp/server';
+
+// Запити малі, а підписок на зміни немає: не тримати відкритих зʼєднань.
+const options = {
+  maxRequestBodySize: 64 * 1024,
+  maxSubscriptions: 0,
+  onerror: (error: Error) => console.error('mcp', error.message),
+};
 
 /**
  * Адреса для застосунків ШІ: https://<сайт>/mcp (docs/11-mcp.md).
  * Без сесій: кожен запит перевіряє токен і отримує новий сервер, привʼязаний до цієї людини.
  */
-const handler = createMcpHandler(({ authInfo }) => buildServer(authInfo!.extra!.connection as Connection), {
-  // Запити малі, а підписок на зміни немає: не тримати відкритих зʼєднань.
-  maxRequestBodySize: 64 * 1024,
-  maxSubscriptions: 0,
-  onerror: (error) => console.error('mcp', error.message),
-});
-
 async function serve(request: Request): Promise<Response> {
-  const authInfo = await authenticate(request);
+  const connection = await authenticate(request);
   const response =
-    authInfo === undefined ? new Response(null, { status: 503, headers: { 'Retry-After': '30' } })
-    : authInfo === null ? challenge()
-    : await handler.fetch(request, { authInfo });
+    connection === undefined ? new Response(null, { status: 503, headers: { 'Retry-After': '30' } })
+    : connection === null ? challenge()
+    : await createMcpHandler(() => buildServer(connection), options).fetch(request);
   const headers = new Headers(response.headers);
   Object.entries(cors).forEach(([name, value]) => headers.set(name, value));
   headers.set('Cache-Control', 'private, no-store');

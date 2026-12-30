@@ -48,12 +48,21 @@ describe('згода на підключення застосунку', () => {
 describe('підключені застосунки в профілі', () => {
   it('відключає після підтвердження', async () => {
     const auth = fakeAuthApi({ member });
-    auth.listApps.mockResolvedValueOnce([{ id: 'app-1', name: 'Claude' }]);
+    auth.listApps.mockResolvedValueOnce([{ id: 'app-1', name: 'Claude', connectedAt: '2026-12-30T10:00:00Z' }]);
     renderAt('/profile', { auth });
     await userEvent.click(await screen.findByRole('button', { name: 'Відключити Claude' }));
     expect(auth.disconnectApp).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Так, відключити' }));
     expect(auth.disconnectApp).toHaveBeenCalledWith('app-1');
+    await waitFor(() => expect(screen.queryByText('Підключені застосунки')).not.toBeInTheDocument());
+  });
+
+  it('збій завантаження видно, його не сплутати з порожнім списком', async () => {
+    const auth = fakeAuthApi({ member });
+    auth.listApps.mockRejectedValueOnce(new AuthFailure('unknown'));
+    renderAt('/profile', { auth });
+    expect(await screen.findByText('Не вдалося завантажити список застосунків.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Спробувати ще раз' }));
     await waitFor(() => expect(screen.queryByText('Підключені застосунки')).not.toBeInTheDocument());
   });
 });

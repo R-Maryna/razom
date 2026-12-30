@@ -4,6 +4,9 @@ import { ConfirmButton } from '@/components/ui/ConfirmButton';
 import { useToast } from '@/components/ui/toast';
 import { messageFor } from '@/features/auth/authApi';
 import { useAuth } from '@/features/auth/session';
+import { TIME_ZONE } from '@/lib/dates';
+
+const connected = new Intl.DateTimeFormat('uk-UA', { timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Застосунки ШІ з доступом до акаунта. Якщо їх немає або підключення вимкнено, розділу не видно. */
 export function ConnectedApps() {
@@ -12,8 +15,8 @@ export function ConnectedApps() {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const key = ['account', user?.id, 'apps'];
-  const apps = useQuery({ queryKey: key, queryFn: api.listApps, retry: false });
-  if (!apps.data?.length) return null;
+  const apps = useQuery({ queryKey: key, queryFn: api.listApps });
+  if (!apps.isError && !apps.data?.length) return null;
 
   const disconnect = async (id: string) => {
     setBusy(true);
@@ -30,15 +33,24 @@ export function ConnectedApps() {
   return (
     <section aria-labelledby="apps-title">
       <h2 id="apps-title">Підключені застосунки</h2>
-      <p>Вони бачать ваші зустрічі й можуть діяти від вашого імені.</p>
+      {apps.isError ? (
+        <div role="alert">
+          <p>Не вдалося завантажити список застосунків.</p>
+          <button type="button" className="btn outline" onClick={() => void apps.refetch()}>
+            Спробувати ще раз
+          </button>
+        </div>
+      ) : (
+        <p>Вони бачать ваші зустрічі й можуть діяти від вашого імені.</p>
+      )}
       <ul className="blocked">
-        {apps.data.map((app) => (
+        {apps.data?.map((app) => (
           <li key={app.id}>
-            {app.name}{' '}
+            <span className="any-wrap">{app.name}</span>, підключено {connected.format(new Date(app.connectedAt))}{' '}
             <ConfirmButton
               className="btn outline"
               label={`Відключити ${app.name}`}
-              question={`Відключити «${app.name}»? Застосунок втратить доступ до вашого акаунта.`}
+              question={`Відключити «${app.name}»? Він одразу не зможе діяти від вашого імені. Бачити ваші дані він перестане не пізніше ніж за годину.`}
               confirmLabel="Так, відключити"
               disabled={busy}
               onConfirm={() => void disconnect(app.id)}

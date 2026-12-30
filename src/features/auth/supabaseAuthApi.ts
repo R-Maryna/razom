@@ -135,8 +135,10 @@ export function createSupabaseAuthApi(client: SupabaseClient<Database>): AuthApi
     },
     async listApps() {
       const { data, error } = await client.auth.oauth.listGrants();
+      // OAuth Server у Supabase вимкнено: підключених застосунків немає.
+      if (error?.code === 'feature_disabled') return [];
       if (error) throw failure(error);
-      return data.map((grant) => ({ id: grant.client.id, name: grant.client.name }));
+      return data.map((grant) => ({ id: grant.client.id, name: grant.client.name, connectedAt: grant.granted_at }));
     },
     async disconnectApp(id) {
       const { error } = await client.auth.oauth.revokeGrant({ clientId: id });

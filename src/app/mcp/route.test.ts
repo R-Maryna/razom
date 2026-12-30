@@ -7,7 +7,7 @@ import { EventsFailure } from '@/features/events/errors';
 import type { EventSummary } from '@/features/events/types';
 import { PILOT } from '@/features/settlements/types';
 import { addDays, kyivDay, kyivToUtc } from '@/lib/dates';
-import { authenticate } from '@/lib/mcp/auth';
+import { authenticate, type Connection } from '@/lib/mcp/auth';
 import { OPTIONS, POST } from './route';
 
 const api = vi.hoisted(() => ({
@@ -57,8 +57,8 @@ beforeEach(() => {
   api.listBlocked.mockResolvedValue([]);
   member = { name: 'Оля', joinedIds: [id(8)], organizedIds: [id(9)] };
   vi.mocked(authenticate).mockResolvedValue({
-    token: 't', clientId: 'app', scopes: [],
-    extra: { connection: { client: { rpc }, userId: 'u1', member: () => Promise.resolve(member) } },
+    client: { rpc } as unknown as Connection['client'],
+    member: () => Promise.resolve(member),
   });
 });
 
@@ -172,7 +172,8 @@ describe('зміни через MCP', () => {
     ['join_meeting', 1, { participantCount: 5 }, 'full'],
     ['join_meeting', 1, { status: 'cancelled' }, 'cancelled'],
     ['join_meeting', 9, {}, 'organizer'],
-    ['leave_meeting', 1, {}, 'has not joined'],
+    ['leave_meeting', 1, {}, 'open'],
+    ['leave_meeting', 8, { startsAt: '2026-01-01T10:00:00Z' }, 'ended'],
     ['cancel_meeting', 1, {}, 'Only the organiser'],
     ['cancel_meeting', 9, { startsAt: '2026-01-01T10:00:00Z' }, 'has not started'],
   ] as const)('%s відмовляє: %#', async (tool, n, extra, reason) => {
@@ -181,6 +182,14 @@ describe('зміни через MCP', () => {
     expect(result.error).toBe(true);
     expect(result.raw).toContain(reason);
     expect([api.join, api.leave, api.cancel].some((f) => f.mock.calls.length > 0)).toBe(false);
+  });
+
+  it('не називає помилкою зміну, після якої не вдалося прочитати зустріч', async () => {
+    api.createDraft.mockResolvedValue(id(1));
+    api.getById.mockRejectedValue(new Error('network'));
+    const result = await call('create_meeting', { ...draft(), confirm: true });
+    expect(result.error).toBe(false);
+    expect(result.data).toMatchObject({ done: true, id: id(1) });
   });
 
   it('передає відмову бази зрозумілим текстом', async () => {

@@ -51,4 +51,19 @@ create trigger apps_refuse before update of settlement_id,category_id,title,desc
  accessibility_note,cover_path on public.events
  for each row execute function private.refuse_connected_app();
 
+-- Відключення зупиняє дії одразу, а не наприкінці строку вже виданого токена. Для токенів сайту перевірка та сама.
+create or replace function private.require_verified_user() returns uuid
+language plpgsql stable security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+ if uid is null or not exists(select 1 from auth.users u where u.id=uid and u.email_confirmed_at is not null) then
+  raise exception 'AUTH_REQUIRED' using errcode='42501';
+ end if;
+ if auth.jwt()->>'client_id' is not null
+   and not exists(select 1 from auth.sessions s where s.id=(auth.jwt()->>'session_id')::uuid and s.user_id=uid) then
+  raise exception 'AUTH_REQUIRED' using errcode='42501';
+ end if;
+ return uid;
+end $$;
+
 commit;

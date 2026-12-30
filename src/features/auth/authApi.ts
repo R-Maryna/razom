@@ -31,14 +31,18 @@ export interface ProfileInput {
   policy: Policy;
 }
 
-export interface ConnectedApp {
+export interface RequestingApp {
   id: string;
   /** Назву застосунок вказує сам, її ніхто не перевіряє. */
   name: string;
 }
 
+export interface ConnectedApp extends RequestingApp {
+  connectedAt: string;
+}
+
 /** Запит застосунку на доступ; redirect — згоду вже надано раніше, лишилося повернутися. */
-export type AccessRequest = { app: ConnectedApp; returnsTo: string } | { redirect: string };
+export type AccessRequest = { app: RequestingApp; returnsTo: string } | { redirect: string };
 
 export type AuthFailureKind = 'expired' | 'rate' | 'credentials' | 'unconfirmed' | 'weak' | 'long' | 'same' | 'session' | 'policy' | 'upcoming' | 'reauth' | 'unavailable' | 'unknown';
 
