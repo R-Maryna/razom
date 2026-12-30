@@ -20,8 +20,8 @@
     "db:env": "node scripts/local-env.mjs",
     "db:start": "supabase start -x studio,imgproxy,realtime,logflare,vector,supavisor > /dev/null",
     "db:stop": "supabase stop",
-    "db:reset": "supabase db reset --local",
-    "db:types": "mkdir -p src/types && supabase gen types --lang typescript --local > src/types/database.generated.ts",
+    "db:reset": "supabase db reset",
+    "db:types": "mkdir -p src/types && supabase gen types --lang typescript > src/types/database.generated.ts",
     "db:check": "docker exec -i supabase_db_razom psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < supabase/tests/manual-schema-checks.sql",
     "test:db": "vitest run -c vitest.db.config.ts",
     "start": "next start"
@@ -53,6 +53,7 @@
     "eslint-config-next": "^16.5.3",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "jsdom": "^31.3.0",
+    "supabase": "3.8.0",
     "typescript": "~6.0",
     "typescript-eslint": "^8.78.0",
     "vite": "^8.4.6",

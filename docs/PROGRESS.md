@@ -357,3 +357,13 @@ lint, typecheck, unit 108, e2e 16 (+4 пропущені), `test:auth` 24, DB 52
 Перевірено ззовні: сторінки відповідають, 404 працює, noindex, canonical і `NEXT_PUBLIC_APP_URL` правильні, пошук населених пунктів працює, секретних ключів у коді сайту немає, функція видалення відповідає.
 
 **NOT RUN:** вхід за кодом (потрібен SMTP), створення зустрічей і фото в хмарі, видалення акаунта, Security Advisor, чекліст staging із `10-deploy.md`.
+
+## Інструменти: Supabase CLI (2026-12-29)
+
+Додано `supabase` (точна версія) в devDependencies, щоб `npm run db:*` не залежали від глобального CLI; оновлено 2.121.0 → 3.8.0. У 3.x прапорець `--local` нічого не робить і лише попереджає, тому його прибрано з `db:reset`, `db:types` та README.
+
+Перевірено на локальній базі: `db:reset`, `db:settlements` (29703), `db:seed`, `db:types` (без змін у типах), `db:check`, `test:db` 52/52, lint, typecheck, 92 unit-тести, build, `test:e2e` 16 пройшли і 4 пропущені, `test:auth` 17/17 (перед e2e встановлено Chromium: `npx playwright install chromium`).
+
+Відомо: CLI попереджає, що `auth.email.enable_signup` та `auth.sms.enable_signup` у `config.toml` застарілі й зникнуть у v4; не змінювали. Перший `db:start` після оновлення (із завантаженням образів) не залишив контейнерів, повторний запуск пройшов; причину не встановлено.
+
+Після злиття `main` (Next.js) у гілку: lint, typecheck, 108 unit-тестів і build — PASS. `test:db`, `db:check`, `test:auth`, `test:e2e` повторно не запускались (Docker вимкнений).

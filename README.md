@@ -37,7 +37,7 @@ npm run dev             # http://localhost:3000
 
 - Листи з кодом не надсилаються назовні: вони в локальній скриньці http://127.0.0.1:54324.
 - Після роботи: `npm run db:stop`. Дані зберігаються.
-- Нові міграції в наявній базі: `supabase migration up --local`, потім `npm run db:settlements`.
+- Нові міграції в наявній базі: `npx supabase migration up`, потім `npm run db:settlements`.
 - `npm run db:reset` **стирає локальну базу**; після нього знову виконайте `db:settlements`.
 
 Без бази `npm run dev` показує демонстраційні зустрічі лише для перегляду. У production-збірку вони не потрапляють.
