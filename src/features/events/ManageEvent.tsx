@@ -1,5 +1,6 @@
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useRouter } from 'next/navigation';
 import { ConfirmButton } from '@/components/ui/ConfirmButton';
+import { PageLink } from '@/lib/navigation';
 import { plural } from '@/lib/plural';
 import { useAction, useEventsApi, useParticipants } from './eventsContext';
 import type { EventSummary } from './types';
@@ -8,8 +9,7 @@ import type { EventSummary } from './types';
 export function ManageEvent({ event }: { event: EventSummary }) {
   const api = useEventsApi();
   const { run, busy } = useAction();
-  const location = useLocation();
-  const navigate = useNavigate();
+  const router = useRouter();
   const participants = useParticipants(event.id, true);
   const editable = event.status === 'draft' || (event.status === 'published' && new Date(event.startsAt) > new Date());
   const count = participants.data?.length ?? 0;
@@ -32,9 +32,9 @@ export function ManageEvent({ event }: { event: EventSummary }) {
       )}
       {editable && (
         <div className="stack">
-          <Link className="btn outline" to={`/events/${event.id}/edit`} state={location.state as unknown} replace preventScrollReset>
+          <PageLink className="btn outline" href={`/events/${event.id}/edit`} replace>
             {event.status === 'draft' ? 'Дописати й опублікувати' : 'Редагувати'}
-          </Link>
+          </PageLink>
           {event.status === 'published' ? (
             <ConfirmButton
               label="Скасувати зустріч"
@@ -51,7 +51,7 @@ export function ManageEvent({ event }: { event: EventSummary }) {
               disabled={busy}
               onConfirm={() =>
                 void (async () => {
-                  if (await run(() => api.discardDraft(event.id), 'Чернетку видалено')) await navigate('/my-events', { replace: true });
+                  if (await run(() => api.discardDraft(event.id), 'Чернетку видалено')) router.replace('/my-events');
                 })()
               }
             />

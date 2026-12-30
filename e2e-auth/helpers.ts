@@ -19,7 +19,9 @@ export async function codeFor(request: APIRequestContext, email: string): Promis
 }
 
 export async function register(page: Page, name: string, email: string, returnTo = '/') {
-  await page.goto(`/register?returnTo=${encodeURIComponent(returnTo)}`);
+  const address = `/register?returnTo=${encodeURIComponent(returnTo)}`;
+  // Уже відкрите вікно реєстрації не перезавантажуємо: інакше зникне сторінка під ним.
+  if (!page.url().endsWith(address)) await page.goto(address);
   await page.getByLabel('Електронна пошта').fill(email);
   await page.getByRole('button', { name: 'Отримати код' }).click();
   await page.getByLabel('Код із листа (6 цифр)').fill(await codeFor(page.request, email));

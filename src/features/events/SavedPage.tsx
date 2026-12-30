@@ -1,4 +1,6 @@
-import { Link } from 'react-router';
+'use client';
+
+import Link from 'next/link';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/ui/states';
 import { useBookmarks } from '@/features/bookmarks/bookmarks';
 import { useMember } from '@/features/auth/session';
@@ -12,7 +14,6 @@ export function SavedPage() {
 
   return (
     <>
-      <title>Збережені зустрічі — Разом</title>
       <h1>Збережені зустрічі</h1>
       {!member && <p className="muted">Без входу збережені зустрічі лишаються тільки на цьому пристрої.</p>}
       {localCount > 0 && (
@@ -29,7 +30,7 @@ export function SavedPage() {
         <ErrorBanner onRetry={() => void events.refetch()} />
       ) : events.data.length === 0 ? (
         <EmptyState title="Ще немає збережених зустрічей" text="Перегляньте зустрічі та оберіть цікаву.">
-          <Link className="btn" to="/">
+          <Link className="btn" href="/">
             Переглянути зустрічі
           </Link>
         </EmptyState>

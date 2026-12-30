@@ -224,6 +224,140 @@ Supabase CLI 2.121.0 (доступна 3.8.0, не оновлювали), Postgr
 - Добові ліміти 5 зустрічей і 5 скарг (рішення власниці); модерація — `docs/08-moderation.md`.
 - Результати, NOT RUN та блокери запуску — `docs/09-security-report.md`.
 
+## Етап 6 — підготовка staging (2026-12-28)
+У хмарі нічого не змінювалося; чекає на погодження та коміт.
+- `docs/10-deploy.md`: база, довідник, функція, пошта, збірка, хостинг, перевірка, відкат.
+- `npm run db:settlements -- --remote --project=<ref> [--dry-run]`: перевірено на тимчасовій локальній базі.
+- `delete-account` читає новий `SUPABASE_SECRET_KEYS` (локально — запасний старий ключ).
+- `VITE_NOINDEX=true` додає `noindex` для staging.
+- Перевірки: unit 92, DB 52, `test:auth` 17, lint, typecheck, build — PASS.
+
+## Міграція на Next.js — етап 1: framework (2026-12-29, гілка migration/nextjs)
+Виконано локально, чекає на погодження та коміт.
+
+### Зроблено
+- Next.js 16.5.3 замість Vite + React Router; URL ті самі. Vite лишився для Vitest.
+- Вікна — parallel + intercepting routes (`src/app/@modal`), навігація — `src/lib/navigation.tsx`.
+- `VITE_*` → `NEXT_PUBLIC_*`; `APP_ALLOW_INDEXING` замість `VITE_NOINDEX` (типово noindex).
+- Порт 3000, зокрема в локальному `supabase/config.toml`.
+- Вхід і дані — перехідний стан: сесія в браузері, як раніше. Сторінки з даними на сервері віддають каркас.
+- БД, міграції, RPC, RLS, CSS — без змін.
+
+### Перевірки
+lint, typecheck, unit 92, e2e 16 (+4 пропущені), `test:auth` 17, DB 52, `db:check`, build — PASS; npm audit 0.
+Знімки 7 екранів на 320/390/1440 px збігаються з Vite-версією. Production-режим: консоль без помилок, 404 віддає статус 404.
+
+### Відмінності від Vite-версії
+- Перезавантаження відкритого вікна показує окрему сторінку (раніше вікно відновлювалося).
+- Посилання входу на «Мої зустрічі» та інших звичайних сторінках відкривають вікно, а не окрему сторінку.
+- JS головної: близько 303 КБ gzip проти 228 КБ.
+
+### Тести, які змінено
+- unit: `react-router` замінено тестовим маршрутизатором `src/tests/fakeRouter.tsx`.
+- `e2e-auth`: не перезавантажувати відкрите вікно реєстрації; alert шукати всередині сторінки (Next має власний).
+
+### NOT RUN
+Реальні телефони, Safari, VoiceOver, Google OAuth.
+
+### Наступний крок
+Етап 2: `prompts/nextjs/02-auth-ssr.md`.
+
+## Міграція на Next.js — етап 2: Supabase Auth SSR (2026-12-29, гілка migration/nextjs)
+Виконано локально, чекає на погодження та коміт.
+
+### Зроблено
+- `@supabase/ssr` 0.12.7: `src/lib/supabase/{client,server,proxy}.ts`, `src/proxy.ts`. Сесія в cookies замість localStorage; стару прибираємо, увійти треба знову.
+- `/auth/callback` — route handler (PKCE), помилки — `/auth/error`. returnTo для Google — коротка cookie; адреси переходів відносні.
+- Відповіді сторінок: `Cache-Control: private, no-store`; статика кешується.
+- Після виходу й видалення акаунта — `router.refresh()`.
+- `npm run dev` слухає лише localhost.
+- БД, міграції, RPC, налаштування Supabase — без змін.
+
+### Рішення
+- Cookies не HttpOnly: браузер сам звертається до бази (так працює `@supabase/ssr`). Захист від читання скриптами — той самий, що був із localStorage.
+- `Secure` вмикається, коли `NEXT_PUBLIC_APP_URL` починається з https.
+- Серверних guard-сторінок немає: особистих даних у серверному HTML немає, змін через сервер Next теж; права перевіряють RLS і RPC. Профіль і згоду пояснює той самий `AuthGate`.
+
+### Перевірки
+lint, typecheck, unit 102 (із них 10 — callback), e2e 16 (+4 пропущені), `test:auth` 21, DB 52, `db:check`, build — PASS; npm audit 0.
+`test:auth` покриває: дві ізольовані сесії, прострочену й зіпсовану cookie, вихід, стару сесію в localStorage, справжній PKCE-обмін (один раз і лише в тому самому браузері), незавершений профіль.
+
+### Blockers / NOT RUN
+- Google OAuth не налаштований: перевірено callback і PKCE, сам вхід через Google — ні.
+- Справжній SMTP, https і cookie `Secure`, Safari, реальні телефони.
+
+### Наступний крок
+Етап 3: `prompts/nextjs/03-data-seo.md`.
+
+## Міграція на Next.js — етап 3: серверний каталог і SEO (2026-12-29, гілка migration/nextjs)
+Виконано локально, чекає на погодження та коміт.
+
+### Зроблено
+- Головна й `/events/[id]` віддають перший HTML із даними: анонімний клієнт без cookies (`src/lib/supabase/public.ts`), далі ті самі дані підхоплює TanStack Query. Нічого не кешується між запитами.
+- Гість без сесії на невидимій зустрічі (чернетка, прихована, неіснуюча) отримує 404; із сесією вирішує браузер від імені людини.
+- Metadata: заголовки вкладок, canonical і Open Graph зустрічі; `sitemap.xml`, `robots.txt`; noindex для особистих, службових, відфільтрованих і ще не написаних сторінок.
+- `APP_SITE_URL`; з `APP_ALLOW_INDEXING=true` без неї збірка й запуск зупиняються.
+- Банер через `next/image` (640 px ≈ 43 КБ).
+- Після дій із зустріччю — `router.refresh()`.
+- SettlementAutocomplete, RPC, RLS, Storage, БД — без змін.
+
+### Рішення
+- Фото зустрічей лишилися звичайним `<img>`: оптимізатор Next тримав би копії видалених фото у своєму кеші, а погоджено видаляти їх одразу.
+- Фільтри змінюють адресу через `router.push` (запит до сервера): із `history.pushState` вікна над фільтром перезавантажували сторінку.
+- Окремих сторінок населених пунктів немає.
+- Коли індексацію вимкнено, `robots.txt` обхід не забороняє, щоб пошуковик бачив noindex.
+
+### Перевірки
+lint, typecheck, unit 108, e2e 16 (+4 пропущені), `test:auth` 24, DB 52, `db:check`, build — PASS.
+Знімки збігаються з Vite-версією (на 320 px відрізняється лише передискретизація фото банера). Production-режим: консоль без помилок, sitemap і robots перевірені з увімкненою та вимкненою індексацією.
+
+### Обмеження
+- Зустрічі заблокованих організаторів присутні в першому HTML і зникають після завантаження списку блокувань.
+- Заголовок вкладки не змінюється у вікні та для чернетки (там «Зустріч»).
+- JS головної ≈ 307 КБ gzip (у Vite-версії 228 КБ).
+- Прев'ю посилань у месенджерах і пошукових сервісах перевірити можна лише на публічному домені.
+
+### Наступний крок
+Етап 4: `prompts/nextjs/04-qa-cutover.md`.
+
+## Міграція на Next.js — етап 4: QA й документація (2026-12-29, гілка migration/nextjs)
+Виконано локально, чекає на погодження та коміт. Deploy, merge і push не виконувалися.
+
+### Зроблено
+- Прибрано невикористані залежності: `react-router`, `globals`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`.
+- Виправлено: у чистій копії (зокрема в CI) `lint` падав без `next-env.d.ts` — додано `src/types/next-images.d.ts`.
+- `E2E_PROD=1 npm run test:auth` — браузерні тести входу проти production-збірки.
+- Оновлено документацію, `.env.example`; промпти 00–06 позначено superseded.
+
+### Перевірки (локально, macOS, Chromium)
+| Сценарій | Результат | Доказ |
+|---|---|---|
+| lint, typecheck, unit 108, build | PASS | npm-скрипти |
+| e2e гостя 16 (4 пропущені навмисно) | PASS | `test:e2e` |
+| Вхід, зустрічі, пошук, SSR, SEO — 24, production-збірка | PASS | `E2E_PROD=1 npm run test:auth` |
+| RLS, RPC, Storage, видалення — 52; перевірка схеми | PASS | `test:db`, `db:check` |
+| Чиста копія без env: npm ci, lint, typecheck, test, build, e2e | PASS | копія в тимчасовій теці |
+| Статуси 200/404, noindex, robots, порожній sitemap, no-store | PASS | `curl` до `next start` |
+| Секретні значення локального стеку в `.next/static` | не знайдено | пошук по збірці |
+| 320, 390, 768, 1440 px і еквівалент 200% zoom: без горизонтальної прокрутки, axe, консоль | PASS | скрипт Playwright, 7 сторінок |
+| Цілі дотику ≥44 px на 390 px (5 сторінок) | PASS | скрипт Playwright |
+| Залежності | 0 вразливостей | `npm audit` |
+
+### NOT RUN
+Реальні телефони, Safari, Android, VoiceOver, масштаб у самому браузері, тести з людьми 55+, Google OAuth, реальний SMTP, https і cookie `Secure`, хостинг і reverse proxy, Supabase Security Advisor, GitHub Actions, відновлення з копії.
+
+### TODO перед запуском
+Хостинг із Node, SSL/DNS, production-адреса, SMTP та Google OAuth, умови й політика приватності, модерація, блокери з `09-security-report.md`, користувацькі тести в Рівному.
+
+**Злиття:** за погодженням власниці гілку `migration/nextjs` злито в `main` локально (2026-12-29); після злиття lint, typecheck, unit і build — PASS.
+
+## Тестовий запуск на Vercel (2026-12-29)
+Власниця розгорнула `main` на https://razom.vercel.app (Vercel Hobby, регіон `dub1`), хмарна база Supabase — `eu-west-1`.
+
+Перевірено ззовні: сторінки відповідають, 404 працює, noindex, canonical і `NEXT_PUBLIC_APP_URL` правильні, пошук населених пунктів працює, секретних ключів у коді сайту немає, функція видалення відповідає.
+
+**NOT RUN:** вхід за кодом (потрібен SMTP), створення зустрічей і фото в хмарі, видалення акаунта, Security Advisor, чекліст staging із `10-deploy.md`.
+
 ## Інструменти: Supabase CLI (2026-12-29)
 
 Додано `supabase` (точна версія) в devDependencies, щоб `npm run db:*` не залежали від глобального CLI; оновлено 2.121.0 → 3.8.0. У 3.x прапорець `--local` нічого не робить і лише попереджає, тому його прибрано з `db:reset`, `db:types` та README.
@@ -231,3 +365,5 @@ Supabase CLI 2.121.0 (доступна 3.8.0, не оновлювали), Postgr
 Перевірено на локальній базі: `db:reset`, `db:settlements` (29703), `db:seed`, `db:types` (без змін у типах), `db:check`, `test:db` 52/52, lint, typecheck, 92 unit-тести, build, `test:e2e` 16 пройшли і 4 пропущені, `test:auth` 17/17 (перед e2e встановлено Chromium: `npx playwright install chromium`).
 
 Відомо: CLI попереджає, що `auth.email.enable_signup` та `auth.sms.enable_signup` у `config.toml` застарілі й зникнуть у v4; не змінювали. Перший `db:start` після оновлення (із завантаженням образів) не залишив контейнерів, повторний запуск пройшов; причину не встановлено.
+
+Після злиття `main` (Next.js) у гілку: lint, typecheck, 108 unit-тестів і build — PASS. `test:db`, `db:check`, `test:auth`, `test:e2e` повторно не запускались (Docker вимкнений).

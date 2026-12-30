@@ -8,7 +8,9 @@ const url = value('API_URL');
 if (!url || !['127.0.0.1', 'localhost'].includes(new URL(url).hostname)) {
   throw new Error('Потрібен запущений локальний Supabase');
 }
-const baseURL = 'http://localhost:5175';
+const baseURL = 'http://localhost:3102';
+// E2E_PROD=1 — ті самі сценарії проти production-збірки (next build && next start).
+const command = process.env.E2E_PROD ? 'npm run build && npm run start -- --port 3102' : 'npm run dev -- --port 3102';
 
 export default defineConfig({
   testDir: './e2e-auth',
@@ -16,9 +18,16 @@ export default defineConfig({
   workers: 1,
   use: { baseURL, locale: 'uk-UA', timezoneId: 'Europe/Kyiv', ...devices['Desktop Chrome'] },
   webServer: {
-    command: 'npm run dev -- --port 5175 --bypass-lock',
+    command,
+    timeout: 180_000,
     url: baseURL,
     reuseExistingServer: false,
-    env: { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: value('PUBLISHABLE_KEY'), VITE_APP_URL: baseURL },
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: url,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: value('PUBLISHABLE_KEY'),
+      NEXT_PUBLIC_APP_URL: baseURL,
+      NEXT_DIST_DIR: process.env.E2E_PROD ? '.next/e2e-prod' : '.next/e2e',
+      NEXT_TELEMETRY_DISABLED: '1',
+    },
   },
 });

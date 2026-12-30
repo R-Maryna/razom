@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/features/auth/session';
 import { useAction, useEventsApi } from '@/features/events/eventsContext';
-import { readStored, writeStored } from '@/lib/storage';
+import { noSubscribe, readStored, writeStored } from '@/lib/storage';
 import { BookmarksContext } from './bookmarks';
 
 const KEY = 'razom.guestBookmarks';
 
-const load = (): string[] => {
-  const value = readStored(KEY);
+// Рядок, а не масив: знімок useSyncExternalStore має порівнюватися за значенням.
+const snapshot = () => JSON.stringify(readStored(KEY));
+const parse = (json: string): string[] => {
+  const value = JSON.parse(json) as unknown;
   return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
 };
 
@@ -18,7 +20,9 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
   const api = useEventsApi();
   const { status, user } = useAuth();
   const member = status === 'member';
-  const [local, setLocal] = useState(load);
+  const stored = useSyncExternalStore(noSubscribe, snapshot, () => 'null');
+  const [changed, setLocal] = useState<string[] | null>(null);
+  const local = changed ?? parse(stored);
   const toast = useToast();
   const { run } = useAction();
   const remote = useQuery({ queryKey: ['bookmarks', user?.id], queryFn: () => api.listBookmarks(), enabled: member });

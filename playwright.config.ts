@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Окремий порт, щоб тести не конфліктували з `npm run dev` на 5173.
-const baseURL = 'http://localhost:5174';
+// Окремий порт, щоб тести не конфліктували з `npm run dev` на 3000.
+const baseURL = 'http://localhost:3101';
 
 export default defineConfig({
   testDir: './e2e',
@@ -14,9 +14,9 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 320, height: 720 } } },
   ],
   webServer: {
-    command: 'npm run dev -- --port 5174 --bypass-lock', url: baseURL,
+    command: 'npm run dev -- --port 3101', url: baseURL,
     reuseExistingServer: false,
     // Ці тести перевіряють гостя без бази, незалежно від локальних .env-файлів.
-    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
+    env: { NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '', NEXT_DIST_DIR: '.next/e2e', NEXT_TELEMETRY_DISABLED: '1' },
   },
 });

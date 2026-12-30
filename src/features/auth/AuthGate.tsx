@@ -1,12 +1,9 @@
-import { Link, useLocation } from 'react-router';
+import { PageLink } from '@/lib/navigation';
 import { useAuth } from './session';
 
 export function AuthGate({ reason, returnTo }: { reason: string; returnTo: string }) {
-  const location = useLocation();
   const { status, retry } = useAuth();
-  const background = (location.state as { background?: unknown } | null)?.background;
   const query = `?returnTo=${encodeURIComponent(returnTo)}`;
-  const state = background ? { background } : undefined;
 
   if (status === 'loading') return <p role="status">Перевіряємо вхід…</p>;
   if (status === 'error') {
@@ -24,17 +21,17 @@ export function AuthGate({ reason, returnTo }: { reason: string; returnTo: strin
       <p>{status === 'incomplete' ? 'Залишилося заповнити профіль.' : reason}</p>
       <div className="stack">
         {status === 'incomplete' ? (
-          <Link className="btn" to={`/onboarding${query}`} state={state} replace>
+          <PageLink className="btn" href={`/onboarding${query}`} replace>
             Заповнити профіль
-          </Link>
+          </PageLink>
         ) : (
           <>
-            <Link className="btn" to={`/register${query}`} state={state} replace>
+            <PageLink className="btn" href={`/register${query}`} replace>
               Зареєструватися
-            </Link>
-            <Link className="btn outline" to={`/login${query}`} state={state} replace>
+            </PageLink>
+            <PageLink className="btn outline" href={`/login${query}`} replace>
               Увійти
-            </Link>
+            </PageLink>
           </>
         )}
       </div>

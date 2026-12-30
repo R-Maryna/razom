@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase/client';
 import { EventsFailure } from './errors';
 import { createSupabaseEventsApi } from './supabaseEventsApi';
 import type { EventSummary } from './types';
@@ -72,11 +72,11 @@ export const readOnly = {
 } satisfies Partial<EventsApi>;
 
 /**
- * Без налаштованого Supabase у dev/test показуємо fixtures; у production-збірці Vite вилучає
+ * Без налаштованого Supabase у dev/test показуємо fixtures; у production-збірці вилучає
  * цю гілку разом з імпортом.
  */
 async function loadFixtures(): Promise<EventsApi> {
-  if (import.meta.env.DEV) {
+  if (process.env.NODE_ENV !== 'production') {
     const { fixtureEventsApi } = await import('./fixtures/fixtureEventsApi');
     return fixtureEventsApi;
   }

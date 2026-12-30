@@ -1,4 +1,5 @@
-import { useParams } from 'react-router';
+'use client';
+
 import { PageFrame } from '@/components/ui/PageFrame';
 import { ErrorBanner } from '@/components/ui/states';
 import { AuthGate } from '@/features/auth/AuthGate';
@@ -6,8 +7,7 @@ import { useMember } from '@/features/auth/session';
 import { EventForm } from './EventForm';
 import { useEvent } from './eventsContext';
 
-export function EditEventPage({ dialog }: { dialog: boolean }) {
-  const { id = '' } = useParams();
+export function EditEventPage({ id, dialog }: { id: string; dialog: boolean }) {
   const member = useMember();
   const query = useEvent(id);
   const event = query.data;

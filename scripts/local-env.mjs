@@ -12,6 +12,6 @@ if (!url || !key || !['127.0.0.1', 'localhost'].includes(new URL(url).hostname))
 }
 writeFileSync(
   '.env.development.local',
-  `# Створено npm run db:env. Лише локальна база.\nVITE_SUPABASE_URL=${url}\nVITE_SUPABASE_PUBLISHABLE_KEY=${key}\nVITE_APP_URL=http://localhost:5173\n`,
+  `# Створено npm run db:env. Лише локальна база.\nNEXT_PUBLIC_SUPABASE_URL=${url}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${key}\nNEXT_PUBLIC_APP_URL=http://localhost:3000\n`,
 );
 console.log('Готово: .env.development.local вказує на локальний Supabase.');

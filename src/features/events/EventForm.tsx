@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cloneElement, useId, useState, type ReactElement } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { useLocation, useNavigate } from 'react-router';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/features/auth/session';
 import { SettlementAutocomplete } from '@/features/settlements/SettlementAutocomplete';
 import { PILOT } from '@/features/settlements/types';
+import { useGo } from '@/lib/navigation';
 import { formatStart, kyivDay, kyivLocal, kyivToUtc } from '@/lib/dates';
 import type { EventInput } from './api';
 import { categories } from './catalog';
@@ -58,8 +58,7 @@ export function EventForm({ event }: { event?: EventSummary }) {
   const api = useEventsApi();
   const refresh = useRefresh();
   const toast = useToast();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const go = useGo();
   const { account } = useAuth();
   // Нова зустріч бере населений пункт із профілю; людина може його змінити.
   const [settlement, setSettlement] = useState(event?.settlement ?? account?.settlement ?? null);
@@ -119,7 +118,7 @@ export function EventForm({ event }: { event?: EventSummary }) {
       if (!isPublished) await api.publish(id);
       await refresh();
       toast(isPublished ? 'Зміни збережено' : 'Зустріч опубліковано');
-      await navigate(`/events/${id}`, { replace: true, state: location.state as unknown });
+      go(`/events/${id}`, { replace: true });
     } catch (error) {
       setFailure(eventMessage(error));
       setPhotoFailed(error instanceof EventsFailure && (error.code === 'UPLOAD_FAILED' || error.code === 'INVALID_COVER'));

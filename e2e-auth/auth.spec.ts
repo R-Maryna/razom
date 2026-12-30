@@ -91,7 +91,7 @@ test('вхід із невідомою адресою не розкриває ц
 
 test('callback без сесії показує зрозумілу помилку', async ({ page }) => {
   await page.goto('/auth/callback?error=access_denied');
-  await expect(page.getByRole('alert')).toContainText('Увійти не вдалося');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Увійти не вдалося');
 });
 
 test('видалення акаунта з профілю: новий код, підтвердження, вихід', async ({ page, request }) => {

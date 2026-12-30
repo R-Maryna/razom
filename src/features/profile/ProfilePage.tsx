@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { useAuth } from '@/features/auth/session';
@@ -12,7 +14,6 @@ export function ProfilePage() {
 
   return (
     <div className="panel">
-      <title>Профіль — Разом</title>
       <h1>Профіль</h1>
       {status === 'member' && account && user ? (
         <>
