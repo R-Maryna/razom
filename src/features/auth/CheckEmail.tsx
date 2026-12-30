@@ -3,7 +3,16 @@ import { messageFor } from './authApi';
 
 export const RESEND_SECONDS = 60;
 
-export function CheckEmail({ email, message, resend, onBack }: { email: string; message: string; resend: () => Promise<void>; onBack: () => void }) {
+interface Props {
+  email: string;
+  message: string;
+  resend: () => Promise<void>;
+  onBack: () => void;
+  /** Замість кнопки «Назад» — текстове посилання з цим написом. */
+  backLink?: string;
+}
+
+export function CheckEmail({ email, message, resend, onBack, backLink }: Props) {
   const [wait, setWait] = useState(RESEND_SECONDS);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -38,8 +47,8 @@ export function CheckEmail({ email, message, resend, onBack }: { email: string; 
       <button type="button" className="btn outline" disabled={wait > 0} onClick={() => void again()}>
         {wait > 0 ? `Надіслати ще раз через ${wait} с` : 'Надіслати лист ще раз'}
       </button>
-      <button type="button" className="btn secondary" onClick={onBack}>
-        Назад
+      <button type="button" className={backLink ? 'text-link link-button' : 'btn secondary'} onClick={onBack}>
+        {backLink ?? 'Назад'}
       </button>
       <p role="status">{notice}</p>
     </div>

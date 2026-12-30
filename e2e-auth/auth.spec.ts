@@ -229,6 +229,46 @@ test('лист відновлення на іншому пристрої чек�
   await phone.close();
 });
 
+test('реєстрація з наявною поштою на телефоні: той самий екран, вхід із підставленою поштою', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const confirmed = newEmail();
+  await register(page, 'Зоя', confirmed);
+  await page.context().clearCookies();
+  const unconfirmed = newEmail();
+  await intruderSignUp(unconfirmed);
+  await page.waitForTimeout(1100);
+
+  for (const email of [confirmed, unconfirmed, newEmail()]) {
+    await page.goto('/register');
+    await page.getByLabel('Електронна пошта').fill(email);
+    await page.getByLabel('Електронна пошта').press('Enter');
+    const dialogOrPage = page.getByRole('main');
+    await expect(dialogOrPage.getByRole('heading', { name: 'Перевірте пошту' })).toBeVisible();
+    for (const control of [
+      dialogOrPage.getByRole('link', { name: 'Увійти' }),
+      dialogOrPage.getByRole('link', { name: 'Відновити пароль' }),
+      dialogOrPage.getByRole('button', { name: 'Зареєструватися з іншою поштою' }),
+    ]) {
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await accessible(page);
+  }
+
+  await page.getByRole('main').getByRole('link', { name: 'Відновити пароль' }).click();
+  await expect(page.getByLabel('Електронна пошта')).toHaveValue(/@example\.test$/);
+  expect(page.url()).not.toContain('example.test');
+});
+
+test('реєстрація без мережі: зрозуміла помилка, пошта лишається', async ({ page }) => {
+  await page.route('**/auth/v1/signup**', (route) => route.abort());
+  await page.goto('/register');
+  await page.getByLabel('Електронна пошта').fill('net@example.test');
+  await page.getByLabel('Електронна пошта').press('Enter');
+  await expect(page.getByText('Перевірте з’єднання')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel('Електронна пошта')).toHaveValue('net@example.test');
+});
+
 test('видалення акаунта з профілю: пароль, підтвердження, вихід', async ({ page }) => {
   const email = newEmail();
   await register(page, 'Ніна', email);

@@ -47,7 +47,10 @@ export function createSupabaseAuthApi(client: SupabaseClient<Database>): AuthApi
     async signUp(email) {
       // Supabase вимагає пароль уже тут. Ставимо випадковий: справжній задає власник пошти в анкеті.
       const { error } = await client.auth.signUp({ email, password: `Aa1-${crypto.randomUUID()}` });
-      if (error && error.code !== 'user_already_exists') throw failure(error);
+      // Порожні identities чи «підроблений» користувач у відповіді — захист від перебору, його не тлумачимо.
+      if (error?.code === 'user_already_exists' || error?.code === 'email_exists') return 'exists';
+      if (error) throw failure(error);
+      return 'sent';
     },
     async signIn(email, password) {
       const { data, error } = await client.auth.signInWithPassword({ email, password });
