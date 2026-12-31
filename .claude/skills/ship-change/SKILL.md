@@ -86,11 +86,11 @@ Tell the person, in plain words and in the language they write in:
 - what they get
 - what was tested, and anything that was not
 - each reviewer's verdict, what was fixed, and what is left
-- **what must be done by hand before merging**. Nothing applies these automatically: new migrations (`supabase db push`), a changed `supabase/functions/delete-account`, Vercel or Supabase settings. Give the steps from `docs/10-deploy.md`. Do not run them yourself unless the person asks.
+- **what must be done by hand before merging**. Nothing applies these automatically: a changed `supabase/functions/delete-account`, Vercel or Supabase settings. New migrations are applied after the merge by the `apply-migrations` job; until its secret is set up it fails, and they need `supabase db push` by hand. Give the steps from `docs/10-deploy.md`. Do not run them yourself unless the person asks.
 
 **Then ask once, before pushing the branch and opening a pull request.** If they already asked for a pull request, that is the yes. In the pull request, repeat the steps to do by hand.
 
-**Never merge it.** Merging puts the change live, so it is a person's decision. After they merge, check that Vercel deployed the commit; if it was blocked, say so.
+**Never merge it.** Merging puts the change live, so it is a person's decision. After they merge, check that Vercel deployed the commit; if it was blocked, say so. When there was a migration, check that `apply-migrations` passed too.
 
 ---
 
