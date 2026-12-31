@@ -29,7 +29,7 @@ Make it fail in a test when a cheap one is possible, otherwise in the running ap
 
 - Make the smallest change that works. Reuse what exists: `src/components/ui`, `design/tokens.css` and `src/styles` for looks, `src/lib/navigation.tsx` for navigation, `src/lib/returnTo.ts` for where to go after sign-in. Do not redesign approved screens. Add no option, layer or package nobody asked for.
 - Permissions live in the database. Every write goes through the existing RLS policies and RPC functions; hiding a button is not a check. A `SECURITY DEFINER` function needs a fixed `search_path`, an explicit `auth.uid()` check, and `EXECUTE` granted only to the roles that need it.
-- Change the schema only through a new file in `supabase/migrations`; never edit one that is already there. Then run `npm run db:types`. The migration must be safe for the site version that is live when it is applied.
+- Change the schema only through a new file in `supabase/migrations`; never edit one that is already there. Put nothing after its `commit;`, or a failure there leaves the rest applied. Then run `npm run db:types`. The migration must be safe for the site version that is live when it is applied.
 - Add or update tests for what people can observe, not for internals. Access rules get a test in `supabase/tests/integration`.
 - Words in the app are Ukrainian, short, plain and polite («ви»). The slogan never changes. Meeting times are Europe/Kyiv. Never invent real events or people.
 - Update the docs for behaviour, settings or setup that changed, and add what was done and really checked to `docs/PROGRESS.md`, in Ukrainian.
