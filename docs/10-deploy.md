@@ -28,6 +28,8 @@ supabase db push --linked
 
 Якщо в проєкті вже є таблиці чи чужі міграції, **зупиніться**: ці міграції розраховані на новий проєкт. `supabase db reset` для хмарної бази не запускати.
 
+Ці команди потрібні лише для першого розгортання. Далі нові міграції застосовує GitHub Actions (нижче, «Міграції після злиття»).
+
 Не виконуйте `supabase config push`: `supabase/config.toml` містить локальні адреси й налаштування.
 
 ## 2. Довідник населених пунктів
@@ -77,10 +79,33 @@ supabase functions deploy delete-account --project-ref <REF>
 
 GitHub Actions (`.github/workflows/ci.yml`) запускає в кожному pull request і після злиття в `main` два завдання: `checks` (lint, типи, unit, build, браузер без бази) і `database-and-sign-in` (права доступу, вхід, зустрічі, видалення акаунта на тимчасовій базі). Самі по собі вони нічого не блокують. Власниця репозиторію один раз вмикає:
 
-1. **GitHub** → [Settings → Rules → Rulesets](https://github.com/R-Maryna/razom/settings/rules) → **New ruleset → New branch ruleset**. Enforcement status — **Active**; Target branches → **Include default branch**; увімкнути **Require a pull request before merging** (Required approvals — 0) та **Require status checks to pass**, у ньому додати `checks` і `database-and-sign-in` та увімкнути **Require branches to be up to date before merging**. Після цього прямий push у `main` не працює.
-2. **Vercel** → проєкт → **Settings → Build and Deployment → Deployment Checks → Add Checks → GitHub** → вибрати ті самі два завдання. У **Settings → Environments → Production** автоматичне призначення домену має бути ввімкнене. Vercel тоді збирає версію, але [не випускає її, доки перевірки не пройдуть](https://vercel.com/docs/deployment-checks).
+1. **GitHub** → [Settings → Rules → Rulesets](https://github.com/R-Maryna/razom/settings/rules) → **New ruleset → New branch ruleset**. Enforcement status — **Active**; Target branches → **Include default branch**; увімкнути **Require a pull request before merging** (Required approvals — 0) та **Require status checks to pass**, у ньому додати `checks` і `database-and-sign-in` та увімкнути **Require branches to be up to date before merging**. **Bypass list → Add bypass → Repository admin**, режим **For pull requests only**: інакше навіть власниця не зможе злити виправлення міграції, що впала (нижче). Після цього прямий push у `main` не працює.
+2. **Vercel** → проєкт → **Settings → Build and Deployment → Deployment Checks → Add Checks → GitHub** → вибрати ті самі два завдання (і `apply-migrations`, коли його налаштовано — нижче). У **Settings → Environments → Production** автоматичне призначення домену має бути ввімкнене. Vercel тоді збирає версію, але [не випускає її, доки перевірки не пройдуть](https://vercel.com/docs/deployment-checks).
 
 Документація Vercel говорить про «custom production domains»; чи утримується так само адреса `*.vercel.app`, перевірте на першому злитті. Якщо завдання перейменовано, оновіть обидва налаштування.
+
+### Міграції після злиття
+
+Після злиття в `main`, коли `checks` і `database-and-sign-in` пройшли, завдання `apply-migrations` застосовує нові міграції до хмарної бази. Функцію `delete-account` і налаштування Supabase воно не змінює: їх і далі оновлюють вручну (розділи 3 і 4).
+
+Перед злиттям `database-and-sign-in` перевіряє міграції: будує базу з `main` із довідником і демозустрічами, додає нові міграції тією самою командою, що й у хмарі, і проганяє на результаті всі тести бази та входу. Також не пропускає зміну міграції, яка вже є в `main`, і файл із назвою, яку Supabase мовчки пропустив би.
+
+Власниця репозиторію один раз налаштовує, після ruleset із попереднього розділу:
+
+1. **GitHub** → [Settings → Environments](https://github.com/R-Maryna/razom/settings/environments) → **New environment** → назва `production-database`.
+2. Там само **Deployment branches and tags → Selected branches and tags** → додати лише `main`. Тоді пароль бази недоступний з інших гілок.
+3. Там само **Environment secrets → Add environment secret**: назва `SUPABASE_DB_URL`, значення — рядок підключення з панелі Supabase (**Connect → Session pooler**, як у розділі 2) з паролем бази. Спецсимволи в паролі кодувати: `%` → `%25`, `@` → `%40`, `#` → `%23`, `/` → `%2F`. Не додавайте його в Repository secrets.
+4. **Vercel** → Deployment Checks (вище): додати ще `apply-migrations`. Без цього сайт може оновитися раніше за базу. У GitHub ruleset це завдання не додавати: у pull request воно не виконується.
+
+Міграції застосовуються без окремого схвалення, тому **Required reviewers** не вмикайте. Отже, кожен, хто може зливати в `main`, може змінити й базу: перед злиттям переглядайте зміни в `supabase/migrations` і `.github/`.
+
+Доки секрету немає, `apply-migrations` після кожного злиття завершується помилкою, а міграції треба застосовувати вручну (розділ 1).
+
+Резервної копії завдання не робить. Перед міграцією, що видаляє чи переписує дані, зробіть копію самі.
+
+**Якщо завдання впало,** міграція з помилкою не лишає змін: вона застосовується повністю або ніяк (якщо у файлі немає команд після `commit;`). Міграції перед нею вже застосовані. Журнал публічний, тому показує лише назву міграції та код помилки: повний текст може містити дані людей. Його видно, якщо виконати `db push` вручну (розділ 1).
+- Збій зв'язку чи пароль: виправте й натисніть **Re-run failed jobs**.
+- Помилка в самій міграції: виправте її файл новим pull request. Тести перевірять виправлену версію, але крок «Migrations already in main are unchanged» буде червоним. Лише в цьому випадку, і якщо червоний тільки він, власниця зливає попри нього. Якщо червоні ще й `db:settlements` чи `db:seed`, бо скриптам потрібна саме ця міграція, після злиття застосуйте її вручну (розділ 1).
 
 Кожен push у `main` оновлює сайт (з Deployment Checks — після успішних перевірок). Адреси preview-збірок у Redirect URLs не входять, тож вхід на них не працюватиме.
 
@@ -137,5 +162,5 @@ npm run start -- -H 127.0.0.1 -p 3000
 ## 8. Відкат
 
 - **Сайт:** кожен випуск збирайте в окрему теку; відкат — запустити процес із попередньої. Інший спосіб: `git checkout <попередній коміт>`, `npm ci`, `npm run build`, перезапуск.
-- **База:** міграції лише вперед. Помилку виправляє нова міграція; для production перед `db push` зробіть резервну копію.
+- **База:** міграції лише вперед. Помилку виправляє нова міграція; перед ризикованою міграцією зробіть резервну копію до злиття.
 - **Функція:** `git checkout <коміт> -- supabase/functions` і повторний `functions deploy`.

@@ -29,7 +29,7 @@ Make it fail in a test when a cheap one is possible, otherwise in the running ap
 
 - Make the smallest change that works. Reuse what exists: `src/components/ui`, `design/tokens.css` and `src/styles` for looks, `src/lib/navigation.tsx` for navigation, `src/lib/returnTo.ts` for where to go after sign-in. Do not redesign approved screens. Add no option, layer or package nobody asked for.
 - Permissions live in the database. Every write goes through the existing RLS policies and RPC functions; hiding a button is not a check. A `SECURITY DEFINER` function needs a fixed `search_path`, an explicit `auth.uid()` check, and `EXECUTE` granted only to the roles that need it.
-- Change the schema only through a new file in `supabase/migrations`; never edit one that is already there. Then run `npm run db:types`. The migration must be safe for the site version that is live when it is applied.
+- Change the schema only through a new file in `supabase/migrations`; never edit one that is already there. Put nothing after its `commit;`, or a failure there leaves the rest applied. Then run `npm run db:types`. The migration must be safe for the site version that is live when it is applied.
 - Add or update tests for what people can observe, not for internals. Access rules get a test in `supabase/tests/integration`.
 - Words in the app are Ukrainian, short, plain and polite («ви»). The slogan never changes. Meeting times are Europe/Kyiv. Never invent real events or people.
 - Update the docs for behaviour, settings or setup that changed, and add what was done and really checked to `docs/PROGRESS.md`, in Ukrainian.
@@ -86,11 +86,11 @@ Tell the person, in plain words and in the language they write in:
 - what they get
 - what was tested, and anything that was not
 - each reviewer's verdict, what was fixed, and what is left
-- **what must be done by hand before merging**. Nothing applies these automatically: new migrations (`supabase db push`), a changed `supabase/functions/delete-account`, Vercel or Supabase settings. Give the steps from `docs/10-deploy.md`. Do not run them yourself unless the person asks.
+- **what must be done by hand before merging**. Nothing applies these automatically: a changed `supabase/functions/delete-account`, Vercel or Supabase settings. New migrations are applied after the merge by the `apply-migrations` job; until its secret is set up it fails, and they need `supabase db push` by hand. Give the steps from `docs/10-deploy.md`. Do not run them yourself unless the person asks.
 
 **Then ask once, before pushing the branch and opening a pull request.** If they already asked for a pull request, that is the yes. In the pull request, repeat the steps to do by hand.
 
-**Never merge it.** Merging puts the change live, so it is a person's decision. After they merge, check that Vercel deployed the commit; if it was blocked, say so.
+**Never merge it.** Merging puts the change live, so it is a person's decision. After they merge, check that Vercel deployed the commit; if it was blocked, say so. When there was a migration, check that `apply-migrations` passed too.
 
 ---
 
