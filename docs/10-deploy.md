@@ -95,8 +95,9 @@ GitHub Actions (`.github/workflows/ci.yml`) запускає в кожному p
 1. **GitHub** → [Settings → Environments](https://github.com/R-Maryna/razom/settings/environments) → **New environment** → назва `production-database`.
 2. Там само **Deployment branches and tags → Selected branches and tags** → додати лише `main`. Тоді пароль бази недоступний з інших гілок.
 3. Там само **Environment secrets → Add environment secret**: назва `SUPABASE_DB_URL`, значення — рядок підключення з панелі Supabase (**Connect → Session pooler**, як у розділі 2) з паролем бази. Спецсимволи в паролі кодувати: `%` → `%25`, `@` → `%40`, `#` → `%23`, `/` → `%2F`. Не додавайте його в Repository secrets.
-4. Бажано **Required reviewers** → власниця. Без цього кожен, хто може зливати в `main`, може змінити базу або отримати її пароль, змінивши `ci.yml`. Із цим кожне злиття чекає на схвалення, навіть якщо нових міграцій немає; перед схваленням перегляньте зміни в `.github/`, `package-lock.json` і `supabase/migrations`.
-5. **Vercel** → Deployment Checks (вище): додати ще `apply-migrations`. Без цього сайт може оновитися раніше за базу. У GitHub ruleset це завдання не додавати: у pull request воно не виконується.
+4. **Vercel** → Deployment Checks (вище): додати ще `apply-migrations`. Без цього сайт може оновитися раніше за базу. У GitHub ruleset це завдання не додавати: у pull request воно не виконується.
+
+Міграції застосовуються без окремого схвалення, тому **Required reviewers** не вмикайте. Отже, кожен, хто може зливати в `main`, може змінити й базу: перед злиттям переглядайте зміни в `supabase/migrations` і `.github/`.
 
 Доки секрету немає, `apply-migrations` після кожного злиття завершується помилкою, а міграції треба застосовувати вручну (розділ 1).
 

@@ -70,7 +70,7 @@ jobs:
           git diff --exit-code --no-renames --diff-filter=a HEAD^ HEAD -- supabase/migrations ||
             { echo "::error::Do not edit, rename or delete a migration that is in main: add a new one"; exit 1; }
   # After a merge, once every test has passed: adds the new migrations to the live database.
-  # Setup, approval and what to do when it fails: docs/10-deploy.md.
+  # Setup and what to do when it fails: docs/10-deploy.md.
   apply-migrations:
     if: github.event_name == 'push'
     needs: [checks, database-and-sign-in]
