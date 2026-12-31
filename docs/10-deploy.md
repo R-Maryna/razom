@@ -79,7 +79,7 @@ supabase functions deploy delete-account --project-ref <REF>
 
 GitHub Actions (`.github/workflows/ci.yml`) запускає в кожному pull request і після злиття в `main` два завдання: `checks` (lint, типи, unit, build, браузер без бази) і `database-and-sign-in` (права доступу, вхід, зустрічі, видалення акаунта на тимчасовій базі). Самі по собі вони нічого не блокують. Власниця репозиторію один раз вмикає:
 
-1. **GitHub** → [Settings → Rules → Rulesets](https://github.com/R-Maryna/razom/settings/rules) → **New ruleset → New branch ruleset**. Enforcement status — **Active**; Target branches → **Include default branch**; увімкнути **Require a pull request before merging** (Required approvals — 0) та **Require status checks to pass**, у ньому додати `checks` і `database-and-sign-in` та увімкнути **Require branches to be up to date before merging**. Після цього прямий push у `main` не працює.
+1. **GitHub** → [Settings → Rules → Rulesets](https://github.com/R-Maryna/razom/settings/rules) → **New ruleset → New branch ruleset**. Enforcement status — **Active**; Target branches → **Include default branch**; увімкнути **Require a pull request before merging** (Required approvals — 0) та **Require status checks to pass**, у ньому додати `checks` і `database-and-sign-in` та увімкнути **Require branches to be up to date before merging**. **Bypass list → Add bypass → Repository admin**, режим **For pull requests only**: інакше навіть власниця не зможе злити виправлення міграції, що впала (нижче). Після цього прямий push у `main` не працює.
 2. **Vercel** → проєкт → **Settings → Build and Deployment → Deployment Checks → Add Checks → GitHub** → вибрати ті самі два завдання (і `apply-migrations`, коли його налаштовано — нижче). У **Settings → Environments → Production** автоматичне призначення домену має бути ввімкнене. Vercel тоді збирає версію, але [не випускає її, доки перевірки не пройдуть](https://vercel.com/docs/deployment-checks).
 
 Документація Vercel говорить про «custom production domains»; чи утримується так само адреса `*.vercel.app`, перевірте на першому злитті. Якщо завдання перейменовано, оновіть обидва налаштування.
@@ -90,21 +90,21 @@ GitHub Actions (`.github/workflows/ci.yml`) запускає в кожному p
 
 Перед злиттям `database-and-sign-in` перевіряє міграції: будує базу з `main` із довідником і демозустрічами, додає нові міграції тією самою командою, що й у хмарі, і проганяє на результаті всі тести бази та входу. Також не пропускає зміну міграції, яка вже є в `main`, і файл із назвою, яку Supabase мовчки пропустив би.
 
-Власниця репозиторію один раз налаштовує:
+Власниця репозиторію один раз налаштовує, після ruleset із попереднього розділу:
 
 1. **GitHub** → [Settings → Environments](https://github.com/R-Maryna/razom/settings/environments) → **New environment** → назва `production-database`.
 2. Там само **Deployment branches and tags → Selected branches and tags** → додати лише `main`. Тоді пароль бази недоступний з інших гілок.
-3. Там само **Environment secrets → Add environment secret**: назва `SUPABASE_DB_URL`, значення — рядок підключення з панелі Supabase (**Connect → Session pooler**, як у розділі 2) з паролем бази. Не додавайте його в Repository secrets.
-4. За бажанням **Required reviewers**: тоді кожен запуск чекає на схвалення людини, навіть якщо нових міграцій немає.
+3. Там само **Environment secrets → Add environment secret**: назва `SUPABASE_DB_URL`, значення — рядок підключення з панелі Supabase (**Connect → Session pooler**, як у розділі 2) з паролем бази. Спецсимволи в паролі кодувати: `%` → `%25`, `@` → `%40`, `#` → `%23`, `/` → `%2F`. Не додавайте його в Repository secrets.
+4. Бажано **Required reviewers** → власниця. Без цього кожен, хто може зливати в `main`, може змінити базу або отримати її пароль, змінивши `ci.yml`. Із цим кожне злиття чекає на схвалення, навіть якщо нових міграцій немає; перед схваленням перегляньте зміни в `.github/`, `package-lock.json` і `supabase/migrations`.
 5. **Vercel** → Deployment Checks (вище): додати ще `apply-migrations`. Без цього сайт може оновитися раніше за базу. У GitHub ruleset це завдання не додавати: у pull request воно не виконується.
 
 Доки секрету немає, `apply-migrations` після кожного злиття завершується помилкою, а міграції треба застосовувати вручну (розділ 1).
 
 Резервної копії завдання не робить. Перед міграцією, що видаляє чи переписує дані, зробіть копію самі.
 
-**Якщо завдання впало,** міграція з помилкою не лишає змін: вона застосовується повністю або ніяк. Міграції перед нею вже застосовані. Причина — в журналі завдання.
+**Якщо завдання впало,** міграція з помилкою не лишає змін: вона застосовується повністю або ніяк. Міграції перед нею вже застосовані. Журнал публічний, тому показує лише назву міграції та код помилки: повний текст може містити дані людей. Його видно, якщо виконати `db push` вручну (розділ 1).
 - Збій зв'язку чи пароль: виправте й натисніть **Re-run failed jobs**.
-- Помилка в самій міграції: виправте її файл новим pull request. Перевірка «Migrations already in main are unchanged» буде червоною; лише в цьому випадку власниця зливає попри неї, бо міграція ще не застосована.
+- Помилка в самій міграції: виправте її файл новим pull request. Тести перевірять виправлену версію, але крок «Migrations already in main are unchanged» буде червоним. Лише в цьому випадку, і якщо червоний тільки він, власниця зливає попри нього.
 
 Кожен push у `main` оновлює сайт (з Deployment Checks — після успішних перевірок). Адреси preview-збірок у Redirect URLs не входять, тож вхід на них не працюватиме.
 

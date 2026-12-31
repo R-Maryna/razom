@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2 # HEAD^ is main without this change
+          fetch-depth: 2 # HEAD^ is main before this merge
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -40,16 +40,15 @@ jobs:
         run: |
           wrong=$(ls supabase/migrations | grep -vE '^[0-9]{14}_[a-z0-9_]+\.sql$' || true)
           [ -z "$wrong" ] || { echo "::error::Rename to <14 digits>_<name>.sql: $wrong"; exit 1; }
-      # The live database never runs a migration twice, so an edit to an old file would not reach it.
-      - name: Migrations already in main are unchanged
-        if: github.event_name == 'pull_request'
-        run: |
-          git diff --exit-code --no-renames --diff-filter=a HEAD^ HEAD -- supabase/migrations ||
-            { echo "::error::Do not edit, rename or delete a migration that is in main: add a new one"; exit 1; }
       - run: npm ci
       # Build main's database with data in it, then add the new migrations the way apply-migrations does.
       # A migration that works only on empty tables fails here instead of on the live database.
-      - run: git restore --source=HEAD^ supabase/migrations scripts data
+      - name: Go back to main's migrations, scripts and data
+        run: |
+          git restore --source=HEAD^ supabase/migrations scripts data
+          # A repaired migration and those after it are not on the live database yet, so they count as new.
+          repaired=$(git diff --name-only --no-renames --diff-filter=a HEAD^ HEAD -- supabase/migrations | head -1)
+          [ -z "$repaired" ] || for file in supabase/migrations/*; do [[ "$file" < "$repaired" ]] || rm "$file"; done
       - run: npm run db:start
       - run: npm run db:settlements
       - run: npm run db:seed
@@ -63,6 +62,13 @@ jobs:
       - run: npm run test:auth
         env:
           E2E_PROD: '1'
+      # The live database never runs a migration twice, so an edit to an old file would not reach it.
+      # Last, so that a repair of a migration that failed on the live database (docs/10-deploy.md) is still tested.
+      - name: Migrations already in main are unchanged
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          git diff --exit-code --no-renames --diff-filter=a HEAD^ HEAD -- supabase/migrations ||
+            { echo "::error::Do not edit, rename or delete a migration that is in main: add a new one"; exit 1; }
   # After a merge, once every test has passed: adds the new migrations to the live database.
   # Setup, approval and what to do when it fails: docs/10-deploy.md.
   apply-migrations:
@@ -73,7 +79,6 @@ jobs:
     environment: production-database
     concurrency:
       group: production-database
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,6 +93,11 @@ jobs:
         run: |
           [ -n "$DB_URL" ] || { echo "::error::The SUPABASE_DB_URL secret is not set (docs/10-deploy.md)"; exit 1; }
           # Only a database that already has Razom's first migration: never another project, never an empty one.
-          first=$(psql "$DB_URL" -XAtc "select 1 from supabase_migrations.schema_migrations where version = '20261228000100'")
+          # This log is public, and database errors can quote the password or people's data: print only safe parts.
+          first=$(psql "$DB_URL" -XAtc "select 1 from supabase_migrations.schema_migrations where version = '20261228000100'" 2>/dev/null) ||
+            { echo "::error::Cannot read the migration history: check the address, the password and its encoding (docs/10-deploy.md)"; exit 1; }
           [ "$first" = 1 ] || { echo "::error::This database does not have Razom's first migration, so nothing was applied"; exit 1; }
-          npx supabase db push --yes --remote="$DB_URL"
+          failed=0
+          npx supabase db push --yes --output-format json --remote="$DB_URL" > "$RUNNER_TEMP/push.log" 2>&1 || failed=1
+          grep -oE 'Applying migration [0-9a-z_]+\.sql|"upToDate":true|"code":"[A-Za-z]+"|SQLSTATE [0-9A-Z]{5}|At statement: [0-9]+' "$RUNNER_TEMP/push.log" || true
+          [ $failed = 0 ] || { echo "::error::The migration was not applied. How to see the whole error: docs/10-deploy.md"; exit 1; }
